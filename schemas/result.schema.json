@@ -12,6 +12,21 @@
     "landing": {"type": "object"},
     "isolation": {"type": "object"},
     "verification": {"type": "array"},
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "path", "digest", "media_type", "schema_version"],
+        "properties": {
+          "kind": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+          "path": {"type": "string", "pattern": "^OUTPUTS/[^/]+$"},
+          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "media_type": {"type": "string", "minLength": 1},
+          "schema_version": {"type": ["string", "null"], "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
     "continuation": {"type": "object"},
     "tokens": {"type": "object"},
     "open_issues": {"type": "array"},

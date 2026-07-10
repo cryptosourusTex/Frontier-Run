@@ -29,5 +29,6 @@ SHA, the project base differs from the declared base, or the isolated workspace
 overlaps the canonical checkout.
 
 At close-out, update `RESULT.json`, `TOKENS.csv`, `state.json`, and `log.jsonl`,
-then run the validator with `--close`. A prose claim of completion is not a
-close-out. A passing close-out validation is.
+attach machine outputs with `frontier-run attach-output`, then run the validator
+with `--close`. A prose claim of completion is not a close-out. A passing
+close-out validation is.

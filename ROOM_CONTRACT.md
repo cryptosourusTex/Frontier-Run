@@ -17,6 +17,7 @@ room/
       RESULT.json
       TOKENS.csv
       INPUTS/
+      OUTPUTS/
 ```
 
 There are no numbered aliases and no alternate historical filename scheme.
@@ -30,6 +31,7 @@ There are no numbered aliases and no alternate historical filename scheme.
 - `log.jsonl`: append-only history; never interpreted as current state.
 - `sprint.json`: immutable framing and isolation contract for one sprint.
 - `RESULT.json`: authoritative sprint outcome.
+- `OUTPUTS/`: portable, content-addressed artifacts named by `RESULT.json`.
 
 JSON Schemas live in `schemas/`. The Python validator applies additional
 cross-file and filesystem rules that JSON Schema alone cannot express.

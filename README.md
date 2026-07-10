@@ -41,6 +41,22 @@ python -m frontier_run init-sprint /path/to/project/room \
 python -m frontier_run validate /path/to/project/room
 ```
 
+To hand an improvable-code run to Vineyard, first bind the envelope with
+Vineyard, then seal it into the active sprint:
+
+```bash
+python -m vineyard bind-frontier run.json --room /path/to/project/room
+python -m frontier_run attach-output /path/to/project/room run.json \
+  --kind vineyard-run
+# Fill the remaining RESULT.json close-out fields and set DONE or PARTIAL.
+python -m vineyard validate-frontier \
+  /path/to/project/room/sprints/2026-07-frontier-1/OUTPUTS/run.json \
+  --room /path/to/project/room
+```
+
+The copied artifact and its SHA-256 digest become part of `RESULT.json`; the
+original working file is no longer the authoritative handoff.
+
 For a multi-project window, create a portfolio run and attach validated rooms:
 
 ```bash

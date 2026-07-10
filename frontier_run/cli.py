@@ -4,7 +4,14 @@ import argparse
 import sys
 from pathlib import Path
 
-from .contracts import ContractError, discover_governance_ref, init_room, init_sprint, validate_room
+from .contracts import (
+    ContractError,
+    attach_output,
+    discover_governance_ref,
+    init_room,
+    init_sprint,
+    validate_room,
+)
 from .portfolio import add_room, init_portfolio_run, validate_portfolio_run
 
 
@@ -37,6 +44,14 @@ def _parser() -> argparse.ArgumentParser:
     validate = subparsers.add_parser("validate", help="validate a room and active sprint")
     validate.add_argument("room", type=Path)
     validate.add_argument("--close", action="store_true")
+
+    output = subparsers.add_parser("attach-output", help="copy and hash an active sprint output")
+    output.add_argument("room", type=Path)
+    output.add_argument("artifact", type=Path)
+    output.add_argument("--kind", required=True)
+    output.add_argument("--name")
+    output.add_argument("--media-type")
+    output.add_argument("--schema-version")
 
     init_run = subparsers.add_parser("init-run", help="create a multi-project portfolio run")
     init_run.add_argument("run_dir", type=Path)
@@ -81,6 +96,17 @@ def main(argv: list[str] | None = None) -> int:
                 branch=args.branch,
             )
             print(path)
+            return 0
+        if args.command == "attach-output":
+            output = attach_output(
+                args.room,
+                args.artifact,
+                kind=args.kind,
+                name=args.name,
+                media_type=args.media_type,
+                schema_version=args.schema_version,
+            )
+            print(output["path"])
             return 0
         if args.command == "init-run":
             governance_ref = args.governance_ref or discover_governance_ref()

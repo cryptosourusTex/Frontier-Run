@@ -23,6 +23,7 @@ artifacts.
 - exact landing repository, branch, base commit, and resulting commit;
 - the pinned Frontier Run governance commit;
 - isolation evidence;
+- typed outputs copied under `OUTPUTS/` with SHA-256 digests;
 - verification commands, outcomes, and evidence paths;
 - continuation seam and gate when continuation is required;
 - token totals, open issues, human-reserved actions, and next step.
@@ -30,6 +31,14 @@ artifacts.
 `python -m frontier_run validate <room> --close` must pass before DONE is
 credible. The validator rejects mutable refs, overlapping workspaces,
 placeholders, missing evidence, and red or unavailable close-out gates.
+
+Use `attach-output` instead of writing output manifests by hand. A Vineyard
+handoff must already be bound to this room and sprint; Frontier Run checks its
+source commit, isolation paths, and provenance before sealing it.
+
+```bash
+python -m frontier_run attach-output <room> run.json --kind vineyard-run
+```
 
 ## Harvest
 

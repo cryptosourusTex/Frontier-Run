@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
+import shutil
 import subprocess
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -14,7 +16,12 @@ STATE_SCHEMA = "frontier-run/state-v1"
 SPRINT_SCHEMA = "frontier-run/sprint-v1"
 RESULT_SCHEMA = "frontier-run/result-v1"
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
+DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
+OUTPUT_KIND = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+SPRINT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 PLACEHOLDER = re.compile(r"<[^>]+>|\b(?:TODO|TBD)\b", re.IGNORECASE)
+VINEYARD_SCHEMA = "vineyard/improvement-run-v1"
+VINEYARD_MEDIA_TYPE = "application/vnd.vineyard.improvement-run+json"
 
 PERSISTENT_FILES = ("room.json", "state.json", "auth-queue.json", "log.jsonl")
 SPRINT_FILES = (
@@ -167,7 +174,7 @@ def init_sprint(
     state = _read_json(room / "state.json")
     if state.get("active_sprint"):
         raise ContractError("close or clear the active sprint before initializing another")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", sprint_id):
+    if not SPRINT_ID.fullmatch(sprint_id):
         raise ContractError("sprint id may contain only letters, digits, dot, underscore, and hyphen")
     if isolation_mode not in {"git_worktree", "sandbox"}:
         raise ContractError("isolation mode must be git_worktree or sandbox")
@@ -181,7 +188,9 @@ def init_sprint(
     if sprint_dir.exists():
         raise ContractError(f"sprint already exists: {sprint_id}")
     (sprint_dir / "INPUTS").mkdir(parents=True)
+    (sprint_dir / "OUTPUTS").mkdir()
     (sprint_dir / "INPUTS" / ".gitkeep").write_text("", encoding="utf-8")
+    (sprint_dir / "OUTPUTS" / ".gitkeep").write_text("", encoding="utf-8")
 
     sprint = {
         "schema_version": SPRINT_SCHEMA,
@@ -230,6 +239,7 @@ def init_sprint(
             },
             "isolation": sprint["isolation"],
             "verification": [],
+            "outputs": [],
             "continuation": {"required": False, "frozen_seam": None, "verifier_command": None},
             "tokens": {"input": 0, "output": 0, "total": 0},
             "open_issues": [],
@@ -253,6 +263,164 @@ def init_sprint(
     with (room / "log.jsonl").open("a", encoding="utf-8") as handle:
         handle.write(json.dumps({"at": _now(), "event": "sprint_initialized", "sprint_id": sprint_id}) + "\n")
     return sprint_dir
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return f"sha256:{digest.hexdigest()}"
+
+
+def _validate_vineyard_run(
+    room_data: dict[str, Any], sprint: dict[str, Any], document: dict[str, Any]
+) -> list[str]:
+    errors: list[str] = []
+    if document.get("schema_version") != VINEYARD_SCHEMA:
+        errors.append(f"Vineyard output must use {VINEYARD_SCHEMA}")
+
+    source = document.get("source", {})
+    if not isinstance(source, dict):
+        errors.append("Vineyard output source must be an object")
+    else:
+        if source.get("repository") != room_data["project"]["repository"]:
+            errors.append("Vineyard output repository does not match the Frontier room project")
+        if source.get("ref") != sprint.get("base_ref"):
+            errors.append("Vineyard output source ref does not match the Frontier sprint base")
+
+    isolation = document.get("isolation", {})
+    sprint_isolation = sprint.get("isolation", {})
+    if not isinstance(isolation, dict):
+        errors.append("Vineyard output isolation must be an object")
+    else:
+        expected_isolation = {
+            "mode": sprint_isolation.get("mode"),
+            "source_root": sprint_isolation.get("canonical_path"),
+            "workspace_root": sprint_isolation.get("work_path"),
+        }
+        for key, expected in expected_isolation.items():
+            if isolation.get(key) != expected:
+                errors.append(f"Vineyard output isolation {key} does not match the Frontier sprint")
+
+    provenance = document.get("provenance", {})
+    frontier = provenance.get("frontier_run") if isinstance(provenance, dict) else None
+    expected_frontier = {
+        "repository": room_data["governance"]["repository"],
+        "ref": room_data["governance"]["ref"],
+        "room_id": room_data["room_id"],
+        "sprint_id": sprint["sprint_id"],
+    }
+    if frontier != expected_frontier:
+        errors.append("Vineyard output is not bound to this Frontier room and sprint")
+    return errors
+
+
+def attach_output(
+    room: Path,
+    artifact: Path,
+    *,
+    kind: str,
+    name: str | None = None,
+    media_type: str | None = None,
+    schema_version: str | None = None,
+) -> dict[str, Any]:
+    """Copy and content-address one artifact into the active sprint."""
+    room = room.resolve(strict=False)
+    room_errors = validate_room(room)
+    if room_errors:
+        raise ContractError("cannot attach output: " + "; ".join(room_errors))
+    if not OUTPUT_KIND.fullmatch(kind):
+        raise ContractError("output kind must use lowercase letters, digits, dot, underscore, or hyphen")
+    if media_type is not None and (not isinstance(media_type, str) or not media_type.strip()):
+        raise ContractError("output media_type must be non-empty text")
+    if schema_version is not None and (not isinstance(schema_version, str) or not schema_version.strip()):
+        raise ContractError("output schema_version must be non-empty text or null")
+
+    requested_artifact = artifact.expanduser().absolute()
+    if requested_artifact.is_symlink():
+        raise ContractError(f"output artifact must not be a symbolic link: {requested_artifact}")
+    artifact = requested_artifact.resolve(strict=False)
+    if not artifact.is_file():
+        raise ContractError(f"output artifact must be a regular file: {artifact}")
+    output_name = name or artifact.name
+    if (
+        not output_name
+        or "\\" in output_name
+        or Path(output_name).name != output_name
+        or output_name in {".", ".."}
+    ):
+        raise ContractError("output name must be a single filename")
+
+    room_data = _read_json(room / "room.json")
+    state = _read_json(room / "state.json")
+    sprint_id = state.get("active_sprint")
+    if not sprint_id:
+        raise ContractError("cannot attach output without an active sprint")
+    sprint_dir = room / "sprints" / sprint_id
+    outputs_dir = sprint_dir / "OUTPUTS"
+    try:
+        outputs_dir.mkdir(exist_ok=True)
+    except OSError as exc:
+        raise ContractError(f"cannot create sprint OUTPUTS directory: {exc}") from exc
+    if not outputs_dir.is_dir():
+        raise ContractError("sprint OUTPUTS path is not a directory")
+    gitkeep = outputs_dir / ".gitkeep"
+    if not gitkeep.exists():
+        gitkeep.write_text("", encoding="utf-8")
+    sprint = _read_json(sprint_dir / "sprint.json")
+    result_path = sprint_dir / "RESULT.json"
+    result = _read_json(result_path)
+    outputs = result.setdefault("outputs", [])
+    if not isinstance(outputs, list):
+        raise ContractError("RESULT outputs must be a list")
+
+    if kind == "vineyard-run":
+        document = _read_json(artifact)
+        vineyard_errors = _validate_vineyard_run(room_data, sprint, document)
+        if vineyard_errors:
+            raise ContractError("invalid Vineyard handoff: " + "; ".join(vineyard_errors))
+        if schema_version not in {None, VINEYARD_SCHEMA}:
+            raise ContractError(f"vineyard-run schema_version must be {VINEYARD_SCHEMA}")
+        if media_type not in {None, VINEYARD_MEDIA_TYPE}:
+            raise ContractError(f"vineyard-run media_type must be {VINEYARD_MEDIA_TYPE}")
+        schema_version = VINEYARD_SCHEMA
+        media_type = VINEYARD_MEDIA_TYPE
+    else:
+        media_type = media_type or (
+            "application/json" if artifact.suffix.lower() == ".json" else "application/octet-stream"
+        )
+
+    relative_path = PurePosixPath("OUTPUTS") / output_name
+    if any(item.get("path") == str(relative_path) for item in outputs if isinstance(item, dict)):
+        raise ContractError(f"output is already attached: {relative_path}")
+    destination = sprint_dir / Path(relative_path)
+    source_digest = _sha256(artifact)
+    if destination.exists():
+        if destination.is_symlink() or not destination.is_file():
+            raise ContractError(f"existing output is not a regular file: {relative_path}")
+        if destination.resolve(strict=False) != artifact and _sha256(destination) != source_digest:
+            raise ContractError(f"refusing to overwrite existing output: {relative_path}")
+    else:
+        temporary = destination.with_name(f".{destination.name}.tmp")
+        shutil.copyfile(artifact, temporary)
+        temporary.replace(destination)
+
+    if kind == "vineyard-run":
+        copied_errors = _validate_vineyard_run(room_data, sprint, _read_json(destination))
+        if copied_errors:
+            raise ContractError("copied Vineyard handoff is invalid: " + "; ".join(copied_errors))
+
+    output = {
+        "kind": kind,
+        "path": str(relative_path),
+        "digest": _sha256(destination),
+        "media_type": media_type,
+        "schema_version": schema_version,
+    }
+    outputs.append(output)
+    _write_json(result_path, result)
+    return output
 
 
 def _validate_token_log(sprint_dir: Path, result: dict[str, Any]) -> list[str]:
@@ -280,6 +448,76 @@ def _validate_token_log(sprint_dir: Path, result: dict[str, Any]) -> list[str]:
     declared = result.get("tokens", {})
     if not errors and (declared.get("input"), declared.get("output")) != (tokens_in, tokens_out):
         errors.append("RESULT token counts do not match TOKENS.csv")
+    return errors
+
+
+def _validate_outputs(
+    room_data: dict[str, Any], sprint: dict[str, Any], sprint_dir: Path, result: dict[str, Any]
+) -> list[str]:
+    outputs = result.get("outputs", [])
+    if not isinstance(outputs, list):
+        return ["RESULT outputs must be a list"]
+
+    errors: list[str] = []
+    seen_paths: set[str] = set()
+    for index, output in enumerate(outputs):
+        label = f"outputs[{index}]"
+        if not isinstance(output, dict):
+            errors.append(f"{label} must be an object")
+            continue
+        expected_fields = {"kind", "path", "digest", "media_type", "schema_version"}
+        if set(output) != expected_fields:
+            errors.append(f"{label} must contain exactly {', '.join(sorted(expected_fields))}")
+
+        kind = output.get("kind")
+        if not isinstance(kind, str) or not OUTPUT_KIND.fullmatch(kind):
+            errors.append(f"{label} has an invalid kind")
+
+        raw_path = output.get("path")
+        if not isinstance(raw_path, str):
+            errors.append(f"{label} path must be text")
+            continue
+        segments = raw_path.split("/")
+        if (
+            "\\" in raw_path
+            or len(segments) != 2
+            or segments[0] != "OUTPUTS"
+            or any(segment in {"", ".", ".."} for segment in segments)
+        ):
+            errors.append(f"{label} path must stay under OUTPUTS using a normalized relative path")
+            continue
+        if raw_path in seen_paths:
+            errors.append(f"duplicate output path: {raw_path}")
+            continue
+        seen_paths.add(raw_path)
+
+        artifact_path = sprint_dir.joinpath(*PurePosixPath(raw_path).parts)
+        if artifact_path.is_symlink() or not artifact_path.is_file():
+            errors.append(f"{label} artifact is missing or is not a regular file: {raw_path}")
+            continue
+
+        digest = output.get("digest")
+        if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
+            errors.append(f"{label} digest must be sha256 followed by 64 lowercase hex characters")
+        elif _sha256(artifact_path) != digest:
+            errors.append(f"{label} digest does not match {raw_path}")
+
+        if not isinstance(output.get("media_type"), str) or not output["media_type"]:
+            errors.append(f"{label} media_type is required")
+        schema_version = output.get("schema_version")
+        if schema_version is not None and (not isinstance(schema_version, str) or not schema_version):
+            errors.append(f"{label} schema_version must be non-empty text or null")
+
+        if kind == "vineyard-run":
+            if output.get("media_type") != VINEYARD_MEDIA_TYPE:
+                errors.append(f"{label} has the wrong Vineyard media type")
+            if schema_version != VINEYARD_SCHEMA:
+                errors.append(f"{label} has the wrong Vineyard schema version")
+            try:
+                document = _read_json(artifact_path)
+                errors.extend(f"{label}: {error}" for error in _validate_vineyard_run(room_data, sprint, document))
+            except ContractError as exc:
+                errors.append(f"{label}: {exc}")
     return errors
 
 
@@ -326,6 +564,8 @@ def _validate_sprint(room_data: dict[str, Any], sprint_dir: Path, *, close: bool
                 errors.append("isolated work path overlaps canonical checkout")
         except (KeyError, TypeError):
             errors.append("sprint isolation paths are incomplete")
+
+        errors.extend(_validate_outputs(room_data, sprint, sprint_dir, result))
 
         if close:
             errors.extend(_validate_close_result(room_data, sprint, result))
@@ -415,7 +655,11 @@ def validate_room(room: Path, *, close: bool = False) -> list[str]:
         if not isinstance(queue.get("items"), list):
             errors.append("auth-queue items must be a list")
         active_sprint = state.get("active_sprint")
-        if active_sprint:
+        if active_sprint and not isinstance(active_sprint, str):
+            errors.append("state active_sprint must be text or null")
+        elif active_sprint and not SPRINT_ID.fullmatch(active_sprint):
+            errors.append("state active_sprint has an invalid sprint id")
+        elif active_sprint:
             errors.extend(_validate_sprint(room_data, room / "sprints" / active_sprint, close=close))
         elif close:
             errors.append("cannot close a room without an active sprint")
