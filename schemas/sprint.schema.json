@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/sprint.schema.json",
+  "title": "Frontier Run Sprint v1",
+  "type": "object",
+  "required": ["schema_version", "sprint_id", "room_id", "governance_ref", "base_ref", "objective", "success_criterion", "isolation", "status"],
+  "properties": {
+    "schema_version": {"const": "frontier-run/sprint-v1"},
+    "sprint_id": {"type": "string", "minLength": 1},
+    "room_id": {"type": "string", "minLength": 1},
+    "governance_ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "base_ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "objective": {"type": "string", "minLength": 1},
+    "success_criterion": {"type": "string", "minLength": 1},
+    "isolation": {
+      "type": "object",
+      "required": ["mode", "canonical_path", "work_path", "branch", "clean_at_start"],
+      "properties": {
+        "mode": {"enum": ["git_worktree", "sandbox"]},
+        "canonical_path": {"type": "string", "minLength": 1},
+        "work_path": {"type": "string", "minLength": 1},
+        "branch": {"type": "string", "minLength": 1},
+        "clean_at_start": {"const": true}
+      },
+      "additionalProperties": false
+    },
+    "status": {"enum": ["READY", "ACTIVE", "CLOSED"]}
+  },
+  "additionalProperties": false
+}

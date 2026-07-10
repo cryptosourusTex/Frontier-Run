@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/state.schema.json",
+  "title": "Frontier Run State v1",
+  "type": "object",
+  "required": ["schema_version", "updated_at", "status", "active_sprint", "canonical_ref", "next_step"],
+  "properties": {
+    "schema_version": {"const": "frontier-run/state-v1"},
+    "updated_at": {"type": "string", "minLength": 1},
+    "status": {"enum": ["READY", "ACTIVE", "CLOSED"]},
+    "active_sprint": {"type": ["string", "null"]},
+    "canonical_ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "next_step": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}

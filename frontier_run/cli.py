@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from .contracts import ContractError, discover_governance_ref, init_room, init_sprint, validate_room
+from .portfolio import add_room, init_portfolio_run, validate_portfolio_run
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="frontier-run")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    room = subparsers.add_parser("init-room", help="create a versioned project room")
+    room.add_argument("project_dir", type=Path)
+    room.add_argument("--project-name", required=True)
+    room.add_argument("--repository", required=True)
+    room.add_argument("--project-ref", required=True)
+    room.add_argument("--canonical-path", required=True)
+    room.add_argument("--governance-ref")
+    room.add_argument(
+        "--governance-repository",
+        default="https://github.com/CryptosourusTex/Frontier-Run",
+    )
+    room.add_argument("--regime", default="engineering")
+
+    sprint = subparsers.add_parser("init-sprint", help="create an isolated sprint contract")
+    sprint.add_argument("room", type=Path)
+    sprint.add_argument("--sprint-id", required=True)
+    sprint.add_argument("--objective", required=True)
+    sprint.add_argument("--success-criterion", required=True)
+    sprint.add_argument("--isolation-mode", choices=("git_worktree", "sandbox"), required=True)
+    sprint.add_argument("--work-path", required=True)
+    sprint.add_argument("--branch", required=True)
+
+    validate = subparsers.add_parser("validate", help="validate a room and active sprint")
+    validate.add_argument("room", type=Path)
+    validate.add_argument("--close", action="store_true")
+
+    init_run = subparsers.add_parser("init-run", help="create a multi-project portfolio run")
+    init_run.add_argument("run_dir", type=Path)
+    init_run.add_argument("--run-id", required=True)
+    init_run.add_argument("--governance-ref")
+
+    attach = subparsers.add_parser("add-room", help="attach a validated room to a portfolio run")
+    attach.add_argument("run_dir", type=Path)
+    attach.add_argument("--room", required=True, type=Path)
+    attach.add_argument("--priority", required=True, type=int)
+
+    validate_run = subparsers.add_parser("validate-run", help="validate a multi-project portfolio run")
+    validate_run.add_argument("run_dir", type=Path)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.command == "init-room":
+            governance_ref = args.governance_ref or discover_governance_ref()
+            path = init_room(
+                args.project_dir,
+                project_name=args.project_name,
+                repository=args.repository,
+                project_ref=args.project_ref,
+                canonical_path=args.canonical_path,
+                governance_ref=governance_ref,
+                governance_repository=args.governance_repository,
+                regime=args.regime,
+            )
+            print(path)
+            return 0
+        if args.command == "init-sprint":
+            path = init_sprint(
+                args.room,
+                sprint_id=args.sprint_id,
+                objective=args.objective,
+                success_criterion=args.success_criterion,
+                isolation_mode=args.isolation_mode,
+                work_path=args.work_path,
+                branch=args.branch,
+            )
+            print(path)
+            return 0
+        if args.command == "init-run":
+            governance_ref = args.governance_ref or discover_governance_ref()
+            path = init_portfolio_run(args.run_dir, run_id=args.run_id, governance_ref=governance_ref)
+            print(path)
+            return 0
+        if args.command == "add-room":
+            add_room(args.run_dir, room=args.room, priority=args.priority)
+            print(args.run_dir / "portfolio-run.json")
+            return 0
+        if args.command == "validate-run":
+            errors = validate_portfolio_run(args.run_dir)
+            if errors:
+                for error in errors:
+                    print(f"ERROR: {error}", file=sys.stderr)
+                return 1
+            print("VALID")
+            return 0
+        errors = validate_room(args.room, close=args.close)
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print("VALID")
+        return 0
+    except ContractError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2

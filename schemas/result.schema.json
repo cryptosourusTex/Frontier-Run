@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/result.schema.json",
+  "title": "Frontier Run Result v1",
+  "type": "object",
+  "required": ["schema_version", "sprint_id", "status", "governance_ref", "landing", "isolation", "verification", "continuation", "tokens", "open_issues", "reserved_to_human", "next_step"],
+  "properties": {
+    "schema_version": {"const": "frontier-run/result-v1"},
+    "sprint_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["NOT_STARTED", "DONE", "PARTIAL"]},
+    "governance_ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "landing": {"type": "object"},
+    "isolation": {"type": "object"},
+    "verification": {"type": "array"},
+    "continuation": {"type": "object"},
+    "tokens": {"type": "object"},
+    "open_issues": {"type": "array"},
+    "reserved_to_human": {"type": "array"},
+    "next_step": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}

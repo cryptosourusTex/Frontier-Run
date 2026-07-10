@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/room.schema.json",
+  "title": "Frontier Run Room v1",
+  "type": "object",
+  "required": ["schema_version", "room_id", "project", "governance", "regime", "reserved_actions"],
+  "properties": {
+    "schema_version": {"const": "frontier-run/room-v1"},
+    "room_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "project": {
+      "type": "object",
+      "required": ["name", "repository", "canonical_ref", "canonical_path"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "repository": {"type": "string", "minLength": 1},
+        "canonical_ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "canonical_path": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "governance": {
+      "type": "object",
+      "required": ["repository", "ref"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "ref": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+      },
+      "additionalProperties": false
+    },
+    "regime": {"type": "object"},
+    "reserved_actions": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
