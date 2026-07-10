@@ -1,10 +1,7 @@
 name: Materialize source
 
 on:
-  push:
-    paths:
-      - bootstrap.py
-      - .github/workflows/bootstrap.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
