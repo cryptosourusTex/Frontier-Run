@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "status": "provisional",
+  "contract": "BILDINGBLOCKS_RUNTIME_CONTRACT.md v0.3",
+  "identifier_patterns": {
+    "system_id": "^[a-z][a-z0-9_]{0,63}$",
+    "component_id": "^[a-z][a-z0-9_]{0,63}$",
+    "instance_id": "^[a-z][a-z0-9_]{0,63}$",
+    "port_id": "^[a-z][a-z0-9_]{0,63}$",
+    "waypoint_id": "^[a-z][a-z0-9_]{0,63}$",
+    "stream_id": "^[a-z][a-z0-9_]{0,63}$",
+    "connection_id": "^[a-z][a-z0-9_]{0,63}$"
+  },
+  "cli_exit_by_result_status": {
+    "invalid": 2,
+    "unsupported": 3,
+    "converged": 0,
+    "non_converged": 4,
+    "failed": 5
+  },
+  "capability_states": [
+    "supported",
+    "experimental",
+    "unavailable"
+  ],
+  "graph": {
+    "schema_version": "1.0",
+    "runtime_type": "networkx.MultiDiGraph",
+    "edge_key": "connection_id",
+    "required_connection_fields": [
+      "connection_id",
+      "from_instance",
+      "from_port",
+      "from_stream",
+      "to_instance",
+      "to_port",
+      "to_stream",
+      "medium"
+    ],
+    "self_loops": "forbidden",
+    "weak_components": 1,
+    "default_port_max_connections": 1,
+    "port_directions": [
+      "in",
+      "out",
+      "bidirectional"
+    ],
+    "canonical_order": [
+      "instance_id",
+      "connection_id"
+    ]
+  },
+  "yaml_limits": {
+    "per_file_bytes": 1048576,
+    "per_component_bytes": 8388608,
+    "max_nesting_depth": 64,
+    "duplicate_keys": "reject",
+    "anchors_aliases_merge_keys": "reject",
+    "custom_tags": "reject",
+    "symbolic_links": "reject",
+    "non_finite_numbers": "reject",
+    "objects_closed_by_default": true
+  },
+  "unit_catalog": {
+    "1": {"dimension": "dimensionless", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "%": {"dimension": "percentage", "scale_to_base": 0.01, "offset_to_base": 0.0},
+    "mm": {"dimension": "length", "scale_to_base": 0.001, "offset_to_base": 0.0},
+    "m": {"dimension": "length", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "m2": {"dimension": "area", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "L/s": {"dimension": "volumetric_flow", "scale_to_base": 0.001, "offset_to_base": 0.0},
+    "m3/s": {"dimension": "volumetric_flow", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "kg/s": {"dimension": "mass_flow", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "Pa": {"dimension": "pressure", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "kPa": {"dimension": "pressure", "scale_to_base": 1000.0, "offset_to_base": 0.0},
+    "m/s": {"dimension": "velocity", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "kg/m3": {"dimension": "density", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "Pa*s": {"dimension": "dynamic_viscosity", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "K": {"dimension": "absolute_temperature", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "degC": {"dimension": "absolute_temperature", "scale_to_base": 1.0, "offset_to_base": 273.15},
+    "W": {"dimension": "power", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "kW": {"dimension": "power", "scale_to_base": 1000.0, "offset_to_base": 0.0},
+    "J/kg": {"dimension": "specific_energy", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "kJ/kg": {"dimension": "specific_energy", "scale_to_base": 1000.0, "offset_to_base": 0.0},
+    "kg/kg": {"dimension": "mass_ratio", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "g/kg": {"dimension": "mass_ratio", "scale_to_base": 0.001, "offset_to_base": 0.0},
+    "deg": {"dimension": "angle", "scale_to_base": 1.0, "offset_to_base": 0.0},
+    "s": {"dimension": "time", "scale_to_base": 1.0, "offset_to_base": 0.0}
+  },
+  "canonicalization": {
+    "encoding": "RFC8785",
+    "digest": "sha256",
+    "result_array_order": "lexical_id_or_name",
+    "diagnostic_order": [
+      "code",
+      "path",
+      "message"
+    ]
+  },
+  "cyclic_solver": {
+    "update_method": "jacobi",
+    "residual_norm": "scaled_linf",
+    "consecutive_passing_iterations": 2,
+    "relaxation_min_exclusive": 0.0,
+    "relaxation_max_inclusive": 1.0,
+    "empty_residual_converges": false,
+    "non_finite_converges": false,
+    "promote_non_converged_state": false
+  },
+  "solar": {
+    "naive_datetime": "invalid",
+    "normalize_timezone": "UTC",
+    "equivalent_instant_tolerance_degrees": 0.0001,
+    "nonzero_elevation": "unsupported"
+  },
+  "server": {
+    "default_host": "127.0.0.1",
+    "non_loopback": "unavailable",
+    "health_path": "/healthz",
+    "result_path": "/api/v1/results/current",
+    "foreground": true,
+    "port_zero_for_tests": true
+  },
+  "human_blockers": [
+    "canonical_source_sha",
+    "v0_1_surface_selection",
+    "graph_and_result_migration_timing",
+    "authoritative_component_inventory_and_data",
+    "engineering_golden_values_and_tolerances",
+    "component_domain_breadth",
+    "remote_binding_or_external_automation"
+  ]
+}

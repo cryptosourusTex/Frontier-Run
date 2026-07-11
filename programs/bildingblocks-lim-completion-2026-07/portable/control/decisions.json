@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "protected": true,
+  "decisions": [
+    {"id":"D-BB-SURFACE","status":"open","authorized_by":null,"packages":["F-01","F-05","F-07","BB-03","BB-04","BB-09","BB-10","BB-11","BB-12"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-BB-COMPONENTS","status":"open","authorized_by":null,"packages":["F-03","F-07","BB-06","BB-07","BB-12"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-LIM-MIGRATION","status":"open","authorized_by":null,"packages":["F-02","LIM-01","LIM-02","LIM-03"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-LIM-LICENSE","status":"open","authorized_by":null,"packages":["LIM-04"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-LIM-COMPUTE","status":"open","authorized_by":null,"packages":["F-06","LIM-05","LIM-08","LIM-09","LIM-11"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-LIM-DATA","status":"open","authorized_by":null,"packages":["F-06","LIM-04","LIM-05","LIM-06","LIM-07","LIM-08","LIM-09","LIM-11"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-LIM-CORRECTIONS","status":"open","authorized_by":null,"packages":["F-06","LIM-10","LIM-11"],"evidence_path":null,"evidence_sha256":null},
+    {"id":"D-PUBLISH","status":"open","authorized_by":null,"packages":["PUB-01"],"evidence_path":null,"evidence_sha256":null}
+  ]
+}

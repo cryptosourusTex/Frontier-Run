@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontier:advisory-record:v0.2",
+  "title": "AdvisoryRecord v0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "bridge_version", "request_id", "nonce",
+    "design_package_sha256", "lim_output_sha256", "lim_schema_version",
+    "lim_gate_version", "text_policy_sha256", "registry_version",
+    "registry_sha256", "graph_sha256", "solver_contract_version",
+    "approval_status", "recommendations", "violations"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.2"},
+    "bridge_version": {"const": "0.2"},
+    "request_id": {"type": "string", "format": "uuid"},
+    "nonce": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "design_package_sha256": {"$ref": "#/$defs/sha256"},
+    "lim_output_sha256": {"$ref": "#/$defs/sha256"},
+    "lim_schema_version": {"type": "string", "minLength": 1},
+    "lim_gate_version": {"type": "string", "minLength": 1},
+    "text_policy_sha256": {"$ref": "#/$defs/sha256"},
+    "registry_version": {"type": "string", "minLength": 1},
+    "registry_sha256": {"$ref": "#/$defs/sha256"},
+    "graph_sha256": {"$ref": "#/$defs/sha256"},
+    "solver_contract_version": {"type": "string", "minLength": 1},
+    "approval_status": {"const": "pending"},
+    "recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["recommendation_id", "objective_id", "epistemic_status", "resolution_status", "candidate_component_ids", "tradeoffs", "next_checks"],
+        "properties": {
+          "recommendation_id": {"$ref": "#/$defs/id"},
+          "objective_id": {"$ref": "#/$defs/id"},
+          "epistemic_status": {"enum": ["hypothesis", "supported", "externally_verified"]},
+          "resolution_status": {"enum": ["resolved", "ambiguous", "unresolved", "rejected"]},
+          "resolved_component_id": {"$ref": "#/$defs/id"},
+          "candidate_component_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+          "port_bindings": {"type": "array", "items": {"$ref": "#/$defs/binding"}},
+          "tradeoffs": {"type": "array", "items": {"type": "string", "minLength": 1, "pattern": "\\S"}},
+          "next_checks": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+          "schema_lifecycle_status": {"enum": ["draft", "reviewed", "published", "deprecated"]}
+        },
+        "allOf": [
+          {"if": {"properties": {"resolution_status": {"const": "resolved"}}}, "then": {"required": ["resolved_component_id"], "properties": {"candidate_component_ids": {"maxItems": 1}}}},
+          {"if": {"properties": {"resolution_status": {"enum": ["ambiguous", "unresolved", "rejected"]}}}, "then": {"not": {"required": ["resolved_component_id"]}}}
+        ]
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["code", "pointer", "recommendation_id"],
+        "properties": {
+          "code": {"type": "string", "pattern": "^BRIDGE_[A-Z0-9_]+$"},
+          "pointer": {"type": "string", "pattern": "^(|/.*)$"},
+          "recommendation_id": {"$ref": "#/$defs/id"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)*$", "maxLength": 128},
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["component_id", "port_id", "unit"],
+      "properties": {
+        "component_id": {"$ref": "#/$defs/id"},
+        "port_id": {"$ref": "#/$defs/id"},
+        "unit": {"type": "string", "pattern": "^[A-Za-z0-9%./*^_-]{1,32}$"}
+      }
+    }
+  }
+}

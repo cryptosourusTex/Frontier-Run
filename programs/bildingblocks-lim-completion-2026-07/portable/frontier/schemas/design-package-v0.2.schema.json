@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontier:design-package:v0.2",
+  "title": "DesignPackage v0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "request_id", "nonce", "project_id", "subsystem_id",
+    "objective_id", "objective", "requested_output", "known_component_ids",
+    "excluded_component_ids", "constraints", "environment", "registry_version",
+    "registry_sha256", "graph_sha256", "source_sha"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.2"},
+    "request_id": {"type": "string", "format": "uuid"},
+    "nonce": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "project_id": {"$ref": "#/$defs/id"},
+    "subsystem_id": {"$ref": "#/$defs/id"},
+    "objective_id": {"$ref": "#/$defs/id"},
+    "objective": {"$ref": "#/$defs/text"},
+    "requested_output": {"enum": ["component_proposal", "component_inventory", "check_plan"]},
+    "known_component_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "excluded_component_ids": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["constraint_id", "kind", "operator", "value"],
+        "properties": {
+          "constraint_id": {"$ref": "#/$defs/id"},
+          "kind": {"$ref": "#/$defs/id"},
+          "operator": {"enum": ["eq", "ne", "lt", "lte", "gt", "gte", "in"]},
+          "value": {},
+          "unit": {"$ref": "#/$defs/unit"}
+        }
+      }
+    },
+    "environment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["medium"],
+      "properties": {
+        "medium": {"$ref": "#/$defs/id"},
+        "ambient_temperature": {"$ref": "#/$defs/quantity"},
+        "elevation": {"$ref": "#/$defs/quantity"},
+        "notes": {"$ref": "#/$defs/text"}
+      }
+    },
+    "registry_version": {"$ref": "#/$defs/version"},
+    "registry_sha256": {"$ref": "#/$defs/sha256"},
+    "graph_sha256": {"$ref": "#/$defs/sha256"},
+    "source_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)*$", "minLength": 1, "maxLength": 128},
+    "text": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "\\S"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "unit": {"type": "string", "pattern": "^[A-Za-z0-9%./*^_-]{1,32}$"},
+    "quantity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {"value": {"type": "number"}, "unit": {"$ref": "#/$defs/unit"}}
+    }
+  }
+}

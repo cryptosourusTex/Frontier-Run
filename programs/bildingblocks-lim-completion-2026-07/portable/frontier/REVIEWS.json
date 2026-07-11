@@ -1,0 +1,13 @@
+{
+  "schema_version": "2.0",
+  "source_state": "OPEN",
+  "reviews": [
+    {"package_id":"F-01","architect":null,"architect_model_family":null,"checker":null,"checker_model_family":null,"verdict":"PENDING","source_shas":{},"evidence":[]},
+    {"package_id":"F-02","architect":"lim-contract-remediator","architect_model_family":"gpt-5-frontier","checker":"lim-contract-remediator","checker_model_family":"gpt-5-frontier","verdict":"ABSTAIN","source_shas":{},"evidence":[{"kind":"remediation_review","path":"frontier/reviews/F-02-lim-gate-review.md","sha256":"1e7e3f10e718071d76f514480b8781b3f0f8a48db689bf14e98a53373eabcd72"}]},
+    {"package_id":"F-03","architect":"bb-runtime-remediator","architect_model_family":"gpt-5-frontier","checker":"bb-runtime-remediator","checker_model_family":"gpt-5-frontier","verdict":"ABSTAIN","source_shas":{},"evidence":[{"kind":"remediation_review","path":"frontier/reviews/F-03-bildingblocks-runtime-review.md","sha256":"ebae8d508bdbf3399001251f273cb1a2efb2cbc9e9151742fba4a24fd3134971"}]},
+    {"package_id":"F-04","architect":null,"architect_model_family":null,"checker":null,"checker_model_family":null,"verdict":"PENDING","source_shas":{},"evidence":[]},
+    {"package_id":"F-05","architect":"bb-security-remediator","architect_model_family":"gpt-5-frontier","checker":"bb-security-remediator","checker_model_family":"gpt-5-frontier","verdict":"ABSTAIN","source_shas":{},"evidence":[{"kind":"remediation_review","path":"frontier/reviews/F-05-generated-code-security-review.md","sha256":"ba310a21a62c73eb2e647304b14af717484c4febbf069b380f794fdcb23718c8"}]},
+    {"package_id":"F-06","architect":"lim-training-remediator","architect_model_family":"gpt-5-frontier","checker":"lim-training-remediator","checker_model_family":"gpt-5-frontier","verdict":"ABSTAIN","source_shas":{},"evidence":[{"kind":"remediation_review","path":"frontier/reviews/F-06-lim-training-review.md","sha256":"658483dd9384debd995d692a5d85fe3d0d0ad2f71660aed2267fff907da3e9e8"}]},
+    {"package_id":"F-07","architect":null,"architect_model_family":null,"checker":null,"checker_model_family":null,"verdict":"PENDING","source_shas":{},"evidence":[]}
+  ]
+}

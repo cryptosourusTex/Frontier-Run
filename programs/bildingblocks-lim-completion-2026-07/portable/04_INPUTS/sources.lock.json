@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "finding_register": {
+    "path": "04_INPUTS/review-findings.json",
+    "sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+    "mutable": false
+  },
+  "sources": {
+    "frontier_run": {
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "base_branch": "main",
+      "reviewed_sha": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "canonical_freshness": "PINNED",
+      "publication_path": "programs/bildingblocks-lim-completion-2026-07/portable"
+    },
+    "lim": {
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "base_branch": "main",
+      "reviewed_sha": "OPEN",
+      "observed_head_sha": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "local_reference_sha": "1e81e7afe3410d0995627694a9617fe81a8ba045",
+      "canonical_freshness": "REVALIDATION_REQUIRED",
+      "baseline": "78 passed",
+      "work_branches": [
+        "fix/gate-hardening-v2",
+        "chore/reproducibility",
+        "feat/t0-training"
+      ]
+    },
+    "bildingblocks": {
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "base_branch": "main",
+      "reviewed_sha": "OPEN",
+      "observed_head_sha": "03cff2806c4f440e118b94291ebd32251860c651",
+      "canonical_freshness": "REVALIDATION_REQUIRED",
+      "baseline": "66 passed on older non-Git reviewed snapshot; current head requires R-00",
+      "work_branches": [
+        "fix/core-truth-contracts",
+        "security/ilogic-escaping",
+        "feat/v0.1-vertical-slice"
+      ]
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "schema_version": "lim-gate-oracle/0.3",
+  "status": "candidate",
+  "owner": "frontier",
+  "worker_mutable": false,
+  "input_limits": {
+    "max_depth": 32,
+    "max_nodes": 50000,
+    "max_container_members": 10000,
+    "max_key_codepoints": 256,
+    "max_string_codepoints": 16384
+  },
+  "normalization": {
+    "unicode": "NFKC",
+    "trim_unicode_whitespace": true,
+    "collapse_interior_whitespace_to_ascii_space": true,
+    "reject_categories": ["Cc", "Cf"],
+    "multiline_exceptions": ["TAB", "LF", "CR"],
+    "always_reject_zero_width": true,
+    "identity_pattern": "^[a-z][a-z0-9._-]{0,63}$",
+    "exact_part_casefold": true,
+    "exact_part_map_unicode_dash_to_ascii": true
+  },
+  "violation_record": {
+    "required_fields": ["code", "pointer", "keyword", "details", "message"],
+    "details_policy": "exact_empty_object",
+    "dedupe_key": ["pointer", "code", "canonical_json(details)"],
+    "sort_key": ["utf8(pointer)", "utf8(code)", "utf8(canonical_json(details))"],
+    "pointer_standard": "RFC6901"
+  },
+  "required_codes": [
+    "E_INPUT_NOT_JSON_VALUE",
+    "E_INPUT_CYCLE",
+    "E_INPUT_NON_STRING_KEY",
+    "E_INPUT_NON_FINITE_NUMBER",
+    "E_LIMIT_DEPTH",
+    "E_LIMIT_NODES",
+    "E_LIMIT_CONTAINER",
+    "E_LIMIT_KEY_LENGTH",
+    "E_LIMIT_STRING_LENGTH",
+    "E_GATE_UNAVAILABLE",
+    "E_VERSION_REQUIRED",
+    "E_VERSION_UNSUPPORTED",
+    "E_SCHEMA_TYPE",
+    "E_SCHEMA_REQUIRED",
+    "E_SCHEMA_ADDITIONAL_PROPERTY",
+    "E_SCHEMA_ENUM",
+    "E_SCHEMA_FORMAT",
+    "E_SCHEMA_BOUND",
+    "E_SCHEMA_PATTERN",
+    "E_SCHEMA_ONE_OF",
+    "E_SCHEMA_OTHER",
+    "E_TEXT_POLICY_SCHEMA_OPEN",
+    "E_TEXT_POLICY_UNCLASSIFIED",
+    "E_TEXT_POLICY_DUPLICATE",
+    "E_TEXT_POLICY_OVERLAP",
+    "E_TEXT_CONTROL",
+    "E_TEXT_PLACEHOLDER",
+    "E_PART_TEXT_UNBOUND",
+    "E_PART_CLAIM_DUPLICATE",
+    "E_PART_EVIDENCE_MISSING",
+    "E_PART_EVIDENCE_WRONG_TARGET",
+    "E_EVIDENCE_SOURCE_TYPE",
+    "E_EVIDENCE_LOCATOR",
+    "E_EVIDENCE_DIGEST",
+    "E_EVIDENCE_TIME_VERSION",
+    "E_UNTRUSTED_AUTHORITATIVE_STATE",
+    "E_TRUSTED_CONTEXT_UNKNOWN_ADAPTER",
+    "E_TRUSTED_CONTEXT_MISMATCH",
+    "E_COMPLIANCE_AFFIRMATIVE_PENDING",
+    "E_COMPLIANCE_CHECK_EMPTY",
+    "E_COMPLIANCE_REFERENCE_DANGLING",
+    "E_COMPLIANCE_REFERENCE_MISMATCH",
+    "E_ID_DUPLICATE",
+    "E_REFERENCE_DANGLING",
+    "E_OUTCOME_VACUOUS_PROPOSAL",
+    "E_OUTCOME_INVALID_ABSTENTION",
+    "E_PAIR_IDENTITY_MISMATCH",
+    "E_PAIR_OUTPUT_FORMAT",
+    "E_PAIR_EXCLUDED_ACTIVE",
+    "E_PAIR_RENAME_UNMAPPED",
+    "E_PAIR_OBJECTIVE_UNBOUND",
+    "E_PAIR_DUPLICATE_STEM",
+    "E_PAIR_MANIFEST_DRIFT",
+    "E_PAIR_RIGHTS_DRIFT"
+  ],
+  "required_case_families": [
+    {
+      "id": "TOTALITY-ROOT-AND-NESTED-TYPES",
+      "target": "all public validators",
+      "must_assert": ["never_raises", "exact_code_pointer_details"]
+    },
+    {
+      "id": "TOTALITY-LIMITS-AND-CYCLES",
+      "target": "preflight",
+      "must_assert": ["single_preflight_failure", "no_schema_or_semantic_traversal"]
+    },
+    {
+      "id": "VIOLATION-ORDER-POINTER-DEDUPE",
+      "target": "violation records",
+      "must_assert": ["rfc6901", "stable_order", "stable_dedupe"]
+    },
+    {
+      "id": "TEXT-POLICY-ENUMERATION",
+      "target": "both grammar files",
+      "must_assert": ["all_string_leaves_exactly_once", "open_object_rejected"]
+    },
+    {
+      "id": "TEXT-INJECTION-EVERY-PROSE-PATH",
+      "target": "all engineering_text and user_note paths",
+      "must_assert": ["part_canary_bound_or_rejected", "compliance_canary_structured_or_rejected"]
+    },
+    {
+      "id": "TEXT-NORMALIZATION-VECTORS",
+      "target": "normalization",
+      "must_assert": ["lowercase", "nfkc", "unicode_dash", "punctuation_adjacent", "zero_width", "controls"]
+    },
+    {
+      "id": "TEXT-POSITIVE-ENGINEERING-QUANTITIES",
+      "target": "part canary",
+      "must_assert": ["24 V accepted", "50 Hz accepted", "20 mm accepted"]
+    },
+    {
+      "id": "EVIDENCE-EVERY-SOURCE-TYPE",
+      "target": "evidence grammar",
+      "must_assert": ["one_valid_positive_per_type", "placeholder_rejected", "digest_checked", "time_or_version_exactly_one"]
+    },
+    {
+      "id": "EVIDENCE-CLAIM-LOCALITY",
+      "target": "part claims",
+      "must_assert": ["global_evidence_rejected", "wrong_component_rejected", "matching_claim_positive"]
+    },
+    {
+      "id": "COMPLIANCE-UNTRUSTED-ROUTING",
+      "target": "validate_lim_output_v2",
+      "must_assert": ["neutral_required_positive", "affirmative_required_rejected", "payload_trust_flag_rejected"]
+    },
+    {
+      "id": "COMPLIANCE-TRUSTED-ENRICHMENT",
+      "target": "validate_enriched_lim_output_v2",
+      "must_assert": ["valid_external_result_positive", "adapter_mismatch_rejected", "digest_mismatch_rejected", "replay_rejected"]
+    },
+    {
+      "id": "OUTCOME-PROPOSAL-ABSTENTION",
+      "target": "minimum useful output",
+      "must_assert": ["valid_proposal", "valid_abstention", "empty_success_rejected", "placeholder_abstention_rejected"]
+    },
+    {
+      "id": "PAIR-IDENTITY-OUTPUT-EXCLUSIONS",
+      "target": "validate_pair_v2",
+      "must_assert": ["identity_mismatch", "every_output_mapping", "excluded_active", "rename_mapping"]
+    },
+    {
+      "id": "PAIR-MANIFEST-PROVENANCE",
+      "target": "corpus sweep",
+      "must_assert": ["duplicate_logical_stem", "unpaired_file", "digest_drift", "rights_drift"]
+    },
+    {
+      "id": "MIGRATION-V0_1-V0_2",
+      "target": "migration command",
+      "must_assert": ["byte_frozen_positive", "no_invented_evidence", "issue_list_exact"]
+    }
+  ],
+  "fixture_rule": {
+    "negative_fixture_schema_valid_except_target": true,
+    "assert_exact_records": true,
+    "grow_only_legacy_red_team": true,
+    "positive_controls_required": true,
+    "manifest_sha256_required_before_worker_dispatch": true
+  }
+}

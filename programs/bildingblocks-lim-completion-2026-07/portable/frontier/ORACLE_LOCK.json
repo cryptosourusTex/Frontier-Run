@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "state": "provisional_pending_source_pins_and_independent_pass_reviews",
+  "digest_algorithm": "sha256",
+  "artifacts": [
+    {"path":"04_INPUTS/review-findings.json","sha256":"f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31"},
+    {"path":"frontier/FRONTIER_DECISION_RECORD.md","sha256":"a345134a69d03d4a92c975eb2397a592728509f76ebb78d951c93d237b15ff18"},
+    {"path":"frontier/LIM_GATE_CONTRACT.md","sha256":"3bb99d7711691ebdab1e79b843f5e8a90665f93a6438808615eaa72a04e149e5"},
+    {"path":"frontier/LIM_TRAINING_EVAL_CONTRACT.md","sha256":"e93bd2b447531aa425bf36497a721c6109ae843fa4140c94d80cb6d9d059f99f"},
+    {"path":"frontier/BILDINGBLOCKS_RUNTIME_CONTRACT.md","sha256":"de155a85251e81c5c46e83463d2dba7c1f9f078049577d99f1b5d9f1b5d84e41"},
+    {"path":"frontier/BILDINGBLOCKS_COMPONENT_SCOPE.md","sha256":"14dc80a3edfa87400d014aed12c42ad024963efac36d488bbf6fa4813988191e"},
+    {"path":"frontier/GENERATED_CODE_SECURITY_CONTRACT.md","sha256":"77027cc2dab4ad74b6dc1701e755b4656cb195f093f579119818e6a25ffdb0be"},
+    {"path":"frontier/ADVISORY_BRIDGE_CONTRACT.md","sha256":"3844c616d5aec13a94da424771a6bcd78c8348b3bd203f2919e5cd72e75141f9"},
+    {"path":"frontier/oracles/lim/GATE_ORACLE_SPEC.json","sha256":"559cd598c53f0f882378de9ec47d8bbaf5b81959ab815691552d3124d48ef291"},
+    {"path":"frontier/oracles/lim/TRAINING_ORACLE_SPEC.json","sha256":"c5463dee569e5d689f6745e592409314456aa5e68836d0fe65a702d55a927417"},
+    {"path":"frontier/oracles/bildingblocks/runtime-policy-v1.json","sha256":"568bd4dd7fd38a54a368a7aebe47d9769cd9114331a1fba91f2aeeb9b846396b"},
+    {"path":"frontier/oracles/bildingblocks/solver-result-v1.schema.json","sha256":"0040c9074cab17eed08c299293769227ae6e9b93b08ae6ea46cac57f4dcd4581"},
+    {"path":"frontier/oracles/bildingblocks/generated-code-policy-v1.json","sha256":"3ad7dae6080b6b73070d46502401aff49d626d4170098340f4841ba8a528c083"},
+    {"path":"frontier/oracles/bridge/bridge-oracle-v0.2.json","sha256":"7083e376202910663350f65bfa59c9ff164b0845e035ad20c66a6cb25e2d367f"},
+    {"path":"frontier/schemas/design-package-v0.2.schema.json","sha256":"74f516c7627ffd6c59ca1d127738788b5cba3ccc189fb6a64acd0253ed614b64"},
+    {"path":"frontier/schemas/advisory-record-v0.2.schema.json","sha256":"47224a3f8140b75f65eb6b4f8f7b433b60589920e1bcc668aaae1eeaa6b43ae3"},
+    {"path":"frontier/schemas/advisory-authorization-v0.2.schema.json","sha256":"185ad837ddc6ab006b9ac580f212d5bdae368b663c14d68b2c237909fe9e18b1"}
+  ],
+  "exclusions": [
+    "frontier/ACCEPTANCE_MATRIX.json is reviewed and hashed by the F-LOCK checker receipt to avoid a circular self-digest.",
+    "Review records are evidence about these artifacts and are not themselves normative oracles."
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontier:advisory-authorization:v0.2",
+  "title": "AdvisoryAuthorization v0.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "authorization_id", "human_actor_id", "advisory_sha256",
+    "graph_sha256", "registry_sha256", "operation", "issued_at", "expires_at",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {"const": "0.2"},
+    "authorization_id": {"type": "string", "format": "uuid"},
+    "human_actor_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "advisory_sha256": {"$ref": "#/$defs/sha256"},
+    "graph_sha256": {"$ref": "#/$defs/sha256"},
+    "registry_sha256": {"$ref": "#/$defs/sha256"},
+    "operation": {"const": "apply_one_recommendation"},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "signature": {"type": "string", "minLength": 32, "maxLength": 4096}
+  },
+  "$defs": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("verify_program", ROOT / "scripts/verify_program.py")
+assert SPEC and SPEC.loader
+verify = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(verify)
+
+
+class ControlPlaneTests(unittest.TestCase):
+    def test_room_lint_is_green(self) -> None:
+        errors, _warnings = verify.lint()
+        self.assertEqual([], errors)
+
+    def test_force_push_is_rejected(self) -> None:
+        error = verify._command_safety_error(["git", "push", "--force", "origin", "main"])
+        self.assertIsNotNone(error)
+
+    def test_shell_and_inline_code_are_rejected(self) -> None:
+        self.assertIsNotNone(verify._command_safety_error(["sh", "-c", "true"]))
+        self.assertIsNotNone(verify._command_safety_error(["python3", "-c", "print(1)"]))
+
+    def test_wrong_working_directory_is_rejected(self) -> None:
+        command = {
+            "id":"x", "phase":"candidate", "cwd":"wrong-repository",
+            "argv":["python3","scripts/frozen_check.py","X","candidate"], "expected_exit":0,
+        }
+        self.assertTrue(any("cwd" in error for error in verify._check_errors("test", command)))
+
+    def test_repository_qualified_scopes_do_not_cross_projects(self) -> None:
+        lim = {"repository":"LIM","root":".","glob":"bridge/**"}
+        bb = {"repository":"BildingBlocks","root":".","glob":"bridge/**"}
+        self.assertFalse(verify.scopes_may_overlap(lim, bb))
+
+    def test_nested_workroom_git_paths_translate_to_packet_scopes(self) -> None:
+        prefix = "programs/bildingblocks-lim-completion-2026-07/portable"
+        nested = f"{prefix}/04_INPUTS/sources.lock.json"
+        self.assertEqual(
+            "04_INPUTS/sources.lock.json",
+            verify._scope_path_from_git_path("workroom", nested, prefix),
+        )
+        self.assertIsNone(verify._scope_path_from_git_path("workroom", "README.md", prefix))
+        self.assertIsNone(
+            verify._scope_path_from_git_path(
+                "workroom",
+                f"{prefix}-evil/04_INPUTS/sources.lock.json",
+                prefix,
+            )
+        )
+        self.assertEqual(
+            "bridge/producer.py",
+            verify._scope_path_from_git_path("LIM", "bridge/producer.py", prefix),
+        )
+
+    def test_portable_publication_release_is_preview_only(self) -> None:
+        blocks = verify._readiness_blocks("R-00")
+        self.assertTrue(any("preview-only" in block for block in blocks))
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink):
+            self.assertEqual(2, verify.render_packet("R-00", "worker"))
+        self.assertIn("No execution packet released", sink.getvalue())
+
+    def test_unknown_receipt_version_is_rejected(self) -> None:
+        receipt = json.loads((ROOT / "templates/RECEIPT.example.json").read_text(encoding="utf-8"))
+        receipt["schema_version"] = "anything"
+        self.assertTrue(any("schema_version" in error for error in verify._receipt_shape_errors(receipt)))
+
+    def test_example_passes_shape_but_not_operational_trust(self) -> None:
+        example = ROOT / "templates/RECEIPT.example.json"
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink):
+            self.assertEqual(0, verify.validate_receipt(example, schema_only=True))
+        with tempfile.TemporaryDirectory() as temp:
+            evidence = Path(temp)
+            target = evidence / "LIM-01" / "2f92f8bfe4521e20a67387a5b0728ff92b9cb156" / "checker.json"
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(example, target)
+            sink = io.StringIO()
+            with contextlib.redirect_stdout(sink):
+                result = verify.validate_receipt(target, evidence_root=evidence)
+            self.assertEqual(1, result)
+            self.assertIn("attestation", sink.getvalue())
+
+    def test_device_or_stdin_receipt_is_rejected(self) -> None:
+        with self.assertRaises(verify.ProgramError):
+            verify._read_receipt(Path("/dev/stdin"), ROOT, schema_only=True)
+
+    def test_frozen_dispatcher_fails_closed_while_provisional(self) -> None:
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/frozen_check.py"), "LIM-A-001", "negative"],
+            cwd=ROOT, check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+        self.assertEqual(2, completed.returncode)
+        self.assertIn("BLOCKED", completed.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
