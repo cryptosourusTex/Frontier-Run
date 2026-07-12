@@ -1,6 +1,7 @@
 # BildingBlocks + LIM completion program
 
-Status: **source revalidation required; worker release blocked**.
+Status: **R-00 evidence collected but not independently judged; worker release
+blocked**.
 
 This directory stages the reviewed completion plan for BildingBlocks and LIM.
 It does not publish a live Frontier Run room. The five numbered directories in
@@ -12,12 +13,12 @@ mistaken for canonical rooms created by Frontier Run.
 | Input | Branch | Reference | Meaning |
 | --- | --- | --- | --- |
 | Frontier-Run | `main` | `7edb89a0acec9ba3659cb0513fd2b547d8f66d68` | Governance version used to create and validate the native rooms |
-| LIM | `main` | `3a0860e847eb9fd3f780ffae1533ef1f2aba8d72` | Observed current head; findings are not yet revalidated against it |
-| BildingBlocks | `main` | `03cff2806c4f440e118b94291ebd32251860c651` | Observed current head; findings are not yet revalidated against it |
+| LIM | `main` | `3a0860e847eb9fd3f780ffae1533ef1f2aba8d72` | Candidate evidence: 12 confirmed; reviewed pin remains open |
+| BildingBlocks | `main` | `03cff2806c4f440e118b94291ebd32251860c651` | Candidate evidence: 9 confirmed, 4 changed, 1 resolved; reviewed pin remains open |
 
 The detailed source lock is `portable/04_INPUTS/sources.lock.json`. The matching
-`bildingblocks-lim-completion-2026-07-v5-preview-only.zip` archive has SHA-256
-`f0db2b1a78dba20d133188c763e89e9671382b929565510a1858beeb66f6dcec`.
+`bildingblocks-lim-completion-2026-07-v6-r00-partial.zip` archive has SHA-256
+`91e907b034fc0f6f0ddd5506adbf0f22cb8defe081b7120e3d3bc032661f3841`.
 
 ## Runtime shape
 
@@ -33,14 +34,14 @@ paths, mutable state, and attached artifacts are intentionally not committed
 here because native room contracts contain host-bound absolute paths.
 `blueprint.json` records the reproducible, non-authoritative setup description.
 
-## First executable slice
+## First slice outcome
 
-`R-00` is the only active native slice. A frontier architect owns it and a
-different frontier judge checks it; mechanical source collection may be
-delegated, but finding judgment may not. It pins canonical target truth and
-revalidates every review finding against the observed LIM and BildingBlocks
-heads. A finding must be marked confirmed, changed, or resolved with fresh
-source references. No implementation package may be routed from stale findings.
+`R-00` closed `PARTIAL` in all three native rooms. A frontier architect collected
+source-bound evidence for all 31 findings: 26 confirmed, four changed, and one
+resolved. LIM passed 78 Python tests and 30/30 corpus pairs; BildingBlocks passed
+407 Python tests. No target source changed. The target `reviewed_sha` values
+remain open because this environment cannot supply the required different-family
+frontier judge, and `R-A-001` has no protected runner.
 
 Lower-tier execution remains blocked until all of the following are true:
 

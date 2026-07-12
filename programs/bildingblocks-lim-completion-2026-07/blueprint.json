@@ -1,7 +1,7 @@
 {
   "format": "frontier-run/non-authoritative-program-blueprint-v1",
   "program_id": "bildingblocks-lim-completion-2026-07",
-  "status": "source_revalidation_required",
+  "status": "r00_partial_evidence_collected_not_judged",
   "authoritative_room_state_published": false,
   "governance": {
     "repository": "https://github.com/cryptosourusTex/Frontier-Run",
@@ -15,7 +15,13 @@
       "branch": "main",
       "observed_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
       "reviewed_commit": null,
-      "freshness": "revalidation_required"
+      "freshness": "evidence_collected_not_judged",
+      "revalidation_evidence": "portable/04_INPUTS/revalidation/R-00-lim.json",
+      "finding_summary": {
+        "confirmed": 12,
+        "changed": 0,
+        "resolved": 0
+      }
     },
     {
       "project_id": "bildingblocks",
@@ -23,14 +29,20 @@
       "branch": "main",
       "observed_commit": "03cff2806c4f440e118b94291ebd32251860c651",
       "reviewed_commit": null,
-      "freshness": "revalidation_required"
+      "freshness": "evidence_collected_not_judged",
+      "revalidation_evidence": "portable/04_INPUTS/revalidation/R-00-bildingblocks.json",
+      "finding_summary": {
+        "confirmed": 9,
+        "changed": 4,
+        "resolved": 1
+      }
     }
   ],
   "portable_packet": {
     "path": "programs/bildingblocks-lim-completion-2026-07/portable",
     "role": "planning_and_project_specific_verification_input",
-    "archive_name": "bildingblocks-lim-completion-2026-07-v5-preview-only.zip",
-    "archive_sha256": "f0db2b1a78dba20d133188c763e89e9671382b929565510a1858beeb66f6dcec",
+    "archive_name": "bildingblocks-lim-completion-2026-07-v6-r00-partial.zip",
+    "archive_sha256": "91e907b034fc0f6f0ddd5506adbf0f22cb8defe081b7120e3d3bc032661f3841",
     "legacy_planning_rooms": 5,
     "logical_packages": 37,
     "repository_local_slices": 39,
@@ -55,23 +67,27 @@
       {
         "project_id": "control",
         "sprint_id": "2026-07-r00-source-revalidation-control",
-        "branch": "frontier/program-r00-revalidation"
+        "branch": "frontier/program-r00-revalidation",
+        "result": "PARTIAL"
       },
       {
         "project_id": "lim",
         "sprint_id": "2026-07-r00-lim-revalidation",
-        "branch": "frontier/lim-r00-revalidation"
+        "branch": "frontier/lim-r00-revalidation",
+        "result": "PARTIAL"
       },
       {
         "project_id": "bildingblocks",
         "sprint_id": "2026-07-r00-bildingblocks-revalidation",
-        "branch": "frontier/bildingblocks-r00-revalidation"
+        "branch": "frontier/bildingblocks-r00-revalidation",
+        "result": "PARTIAL"
       }
     ],
     "publication_reason": "Native rooms contain mutable state and host-bound absolute paths."
   },
   "execution": {
-    "active_slice": "R-00",
+    "current_slice": "R-00",
+    "current_slice_result": "PARTIAL",
     "active_owner": "frontier-architect",
     "active_checker": "frontier-judge",
     "portable_release_mode": "preview_only",
