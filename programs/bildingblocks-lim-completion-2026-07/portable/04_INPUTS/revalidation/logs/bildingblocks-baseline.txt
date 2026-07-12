@@ -1,0 +1,19 @@
+R-00 BildingBlocks baseline
+source: 03cff2806c4f440e118b94291ebd32251860c651
+
+Command:
+  UV_CACHE_DIR="${TMPDIR:-/tmp}/uv-cache-r00" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. uv run --no-project --with pytest --with networkx --with pyyaml --with click --with httpx --with jsonschema --with numpy --with pydantic python -m pytest -q -p no:cacheprovider
+
+Output:
+  ........................................................................ [ 17%]
+  ........................................................................ [ 35%]
+  ........................................................................ [ 53%]
+  ........................................................................ [ 70%]
+  ........................................................................ [ 88%]
+  ...............................................                          [100%]
+  407 passed in 3.60s
+
+Exit: 0
+
+The Python baseline does not substitute for the frontend or Blender gates, which
+were not rerun in this host environment. No BildingBlocks source file was modified.

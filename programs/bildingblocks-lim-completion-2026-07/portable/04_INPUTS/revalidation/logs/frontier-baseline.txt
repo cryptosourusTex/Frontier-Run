@@ -1,0 +1,11 @@
+R-00 Frontier-Run baseline
+governance source: 7edb89a0acec9ba3659cb0513fd2b547d8f66d68
+
+Command:
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+
+Output summary:
+  Ran 14 tests in 0.035s
+  OK
+
+Exit: 0

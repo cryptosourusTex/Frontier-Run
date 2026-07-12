@@ -1,0 +1,49 @@
+{
+  "schema_version": "bildingblocks-lim/r00-finding-revalidation-v1",
+  "package_id": "R-00",
+  "evidence_kind": "source_revalidation_candidate",
+  "project": "cross-project",
+  "source_commits": {
+    "lim": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+    "bildingblocks": "03cff2806c4f440e118b94291ebd32251860c651"
+  },
+  "finding_register_sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+  "summary": {
+    "CONFIRMED": 5,
+    "CHANGED": 0,
+    "RESOLVED": 0
+  },
+  "findings": [
+    {
+      "id": "X-REV-01",
+      "disposition": "CONFIRMED",
+      "current_refs": ["LIM:lim_gate/grammar/design_package.schema.json:7-17", "BildingBlocks:voice/intent_schema.py:14-20", "BildingBlocks:voice/intent_schema.py:23-33", "BildingBlocks:voice/intent_schema.py:53-86"],
+      "evidence": "LIM describes project/objective/constraints/component-name lists while BildingBlocks uses imperative actions, component types, targets, parameters, positions, and ports; no field-level translation exists."
+    },
+    {
+      "id": "X-REV-02",
+      "disposition": "CONFIRMED",
+      "current_refs": ["LIM:lim_gate/grammar/lim_output.schema.json:38-72", "BildingBlocks:systems/_template/system_graph.yaml:7-26"],
+      "evidence": "LIM output lacks stable instance and registry identity, parameter objects, coordinates/orientation, and from/to port identity required by the BildingBlocks graph."
+    },
+    {
+      "id": "X-REV-03",
+      "disposition": "CONFIRMED",
+      "current_refs": ["LIM:lim_gate/grammar/lim_output.schema.json:34-36", "BildingBlocks:schema_registry/meta/meta_schema_spec.yaml:55-58"],
+      "evidence": "The same status key has disjoint epistemic and schema-lifecycle meanings and enums."
+    },
+    {
+      "id": "X-REV-04",
+      "disposition": "CONFIRMED",
+      "current_refs": ["BildingBlocks:llm/abstraction/task_router.py:22-30", "BildingBlocks:llm/abstraction/task_router.py:63-74", "BildingBlocks:llm/abstraction/task_router.py:100-118", "BildingBlocks:llm/abstraction/base.py:38-49", "BildingBlocks:llm/providers/ollama_provider.py:45-48"],
+      "evidence": "Configured model_override is loaded but cannot enter LLMRequest, and Ollama always emits the provider default model; checked-in profiles currently contain no model override."
+    },
+    {
+      "id": "X-REV-05",
+      "disposition": "CONFIRMED",
+      "current_refs": ["BildingBlocks:scripts/capture_lim_baseline.py:39-41", "BildingBlocks:scripts/capture_lim_baseline.py:64-78", "BildingBlocks:lim/baseline.py:33", "BildingBlocks:lim/baseline.py:65-75"],
+      "evidence": "Copied schemas have no cross-repository version/digest authority, current call sites are isolated baseline capture/scoring rather than graph application, and reciprocal tracked-source scans found no bridge, shared contract, or non-mutation gate."
+    }
+  ],
+  "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+}

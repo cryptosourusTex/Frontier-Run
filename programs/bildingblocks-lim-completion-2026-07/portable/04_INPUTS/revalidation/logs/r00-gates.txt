@@ -1,0 +1,30 @@
+R-00 formal gate probes
+date: 2026-07-11
+
+Command:
+  PYTHONDONTWRITEBYTECODE=1 python3 scripts/verify_program.py ready R-00
+
+Output:
+  BLOCKED portable publication is preview-only; content-bound native runtime release is not implemented
+  BLOCKED frontier runner adapter is OPEN
+  BLOCKED audition suite is not frozen
+  BLOCKED exactly one current qualification is required for role frontier-architect
+  BLOCKED exactly one current qualification is required for role frontier-judge
+  NOT READY R-00: 5 blocker(s)
+
+Exit: 2 (expected fail-closed result)
+
+Command:
+  PYTHONDONTWRITEBYTECODE=1 python3 scripts/frozen_check.py R-A-001 baseline_red
+
+Output:
+  BLOCKED frozen check: acceptance matrix is provisional
+
+Exit: 2 (expected fail-closed result)
+
+Formal outcome:
+  evidence collected, not independently judged
+  R-00 BLOCKED
+  R-A-001 NOT_EXECUTABLE
+  no receipt issued
+  no worker released

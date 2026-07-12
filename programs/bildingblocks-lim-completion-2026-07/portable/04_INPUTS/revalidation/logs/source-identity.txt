@@ -1,0 +1,36 @@
+R-00 source identity collection
+date: 2026-07-11
+
+Command set, run independently in each canonical checkout:
+  git status --porcelain=v1 --untracked-files=all
+  git rev-parse HEAD
+  git rev-parse HEAD^{tree}
+  git rev-parse origin/main
+  git remote get-url origin
+
+Frontier-Run
+  repository: https://github.com/cryptosourusTex/Frontier-Run.git
+  branch: main
+  HEAD: 7edb89a0acec9ba3659cb0513fd2b547d8f66d68
+  tree: 835a40eee7ca24b0d358fc5eda5833d4573f256d
+  origin/main: 7edb89a0acec9ba3659cb0513fd2b547d8f66d68
+  status output: <empty>
+
+LIM
+  repository: https://github.com/cryptosourusTex/LIM.git
+  branch: main
+  HEAD: 3a0860e847eb9fd3f780ffae1533ef1f2aba8d72
+  tree: d0f5434ea85fcb597c60d8801251b9e62e534250
+  origin/main: 3a0860e847eb9fd3f780ffae1533ef1f2aba8d72
+  status output: <empty>
+
+BildingBlocks
+  repository: https://github.com/cryptosourusTex/BildingBlocks.git
+  branch: main
+  HEAD: 03cff2806c4f440e118b94291ebd32251860c651
+  tree: 95c197f024643d863637f9ff2e8d9b94165b95fd
+  origin/main: 03cff2806c4f440e118b94291ebd32251860c651
+  status output: <empty>
+
+All three identity command sets exited 0. Empty status output means the trusted
+checkout was clean. No source checkout was modified.

@@ -1,0 +1,60 @@
+{
+  "schema_version": "bildingblocks-lim/r00-source-identity-v1",
+  "package_id": "R-00",
+  "evidence_kind": "source_identity_candidate",
+  "collected_on": "2026-07-11",
+  "finding_register": {
+    "path": "04_INPUTS/review-findings.json",
+    "sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+    "mutable": false
+  },
+  "publication_context": {
+    "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+    "branch": "agent/bildingblocks-lim-workroom",
+    "base_commit": "584c8287c53cac6c0663d08e2be9f5f3d0d449b9",
+    "base_tree": "b8919c8b543aa3eead3565819cef96fb86c35bf5"
+  },
+  "sources": [
+    {
+      "id": "frontier_run",
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "branch": "main",
+      "commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "tree": "835a40eee7ca24b0d358fc5eda5833d4573f256d",
+      "origin_branch_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "clean": true,
+      "role": "immutable_governance"
+    },
+    {
+      "id": "lim",
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "tree": "d0f5434ea85fcb597c60d8801251b9e62e534250",
+      "origin_branch_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "clean": true,
+      "role": "revalidation_candidate"
+    },
+    {
+      "id": "bildingblocks",
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "tree": "95c197f024643d863637f9ff2e8d9b94165b95fd",
+      "origin_branch_commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "clean": true,
+      "role": "revalidation_candidate"
+    }
+  ],
+  "command_evidence": {
+    "path": "04_INPUTS/revalidation/logs/source-identity.txt",
+    "sha256": "be28f815882b6a640a84a667048727cc50c9e7e848412ef8cb0aa0032a951533",
+    "exit_code": 0
+  },
+  "formal_review": {
+    "required_role": "frontier-judge",
+    "required_model_relation": "different_family_from_architect",
+    "status": "BLOCKED_UNAVAILABLE_DIFFERENT_MODEL_FAMILY",
+    "verdict": "NOT_ISSUED"
+  }
+}

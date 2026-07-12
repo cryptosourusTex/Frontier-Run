@@ -1,0 +1,41 @@
+{
+  "schema_version": "bildingblocks-lim/r00-result-v1",
+  "package_id": "R-00",
+  "status": "PARTIAL",
+  "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED",
+  "finding_summary": {
+    "total": 31,
+    "CONFIRMED": 26,
+    "CHANGED": 4,
+    "RESOLVED": 1
+  },
+  "source_candidates": {
+    "lim": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+    "bildingblocks": "03cff2806c4f440e118b94291ebd32251860c651"
+  },
+  "reviewed_source_pins_promoted": false,
+  "worker_release": "BLOCKED",
+  "acceptance_check": {
+    "id": "R-A-001",
+    "status": "NOT_EXECUTABLE",
+    "runner_adapter": "OPEN"
+  },
+  "review": {
+    "required_role": "frontier-judge",
+    "required_model_relation": "different_family_from_architect",
+    "status": "BLOCKED_UNAVAILABLE_DIFFERENT_MODEL_FAMILY",
+    "verdict": "NOT_ISSUED"
+  },
+  "gate_evidence": {
+    "path": "04_INPUTS/revalidation/logs/r00-gates.txt",
+    "sha256": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d"
+  },
+  "blockers": [
+    "portable publication is preview-only; content-bound native runtime release is not implemented",
+    "R-A-001 protected runner adapter is OPEN",
+    "audition suite is not frozen",
+    "frontier-architect qualification is unavailable",
+    "different-family frontier-judge qualification is unavailable"
+  ],
+  "next_step": "Implement and independently review the native binding and R-A-001 runner, freeze auditions, then assign a different-family frontier judge to adjudicate this candidate evidence."
+}
