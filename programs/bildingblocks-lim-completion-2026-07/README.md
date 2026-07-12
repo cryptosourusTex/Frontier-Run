@@ -34,6 +34,21 @@ paths, mutable state, and attached artifacts are intentionally not committed
 here because native room contracts contain host-bound absolute paths.
 `blueprint.json` records the reproducible, non-authoritative setup description.
 
+## Frontier prerequisite handoff
+
+The protected runner and native integration are bound as follows:
+
+- portable content commit: `155f7d7cef04b02154cdeeed36628625bbe95223`;
+- native binding SHA-256:
+  `176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7`;
+- run: `bildingblocks-lim-frontier-prerequisites-2026-07`;
+- room/sprint: `bildingblocks-lim-frontier-prerequisites` /
+  `2026-07-r00-frontier-prerequisites`; and
+- result: integrity valid, `PARTIAL`, not authorized.
+
+The host-local binding artifact and room paths remain outside Git. The committed
+selector contains only portable identities and the binding digest.
+
 ## First slice outcome
 
 `R-00` closed `PARTIAL` in all three native rooms. A frontier architect collected

@@ -1,7 +1,7 @@
 {
   "format": "frontier-run/non-authoritative-program-blueprint-v1",
   "program_id": "bildingblocks-lim-completion-2026-07",
-  "status": "r00_partial_evidence_collected_not_judged",
+  "status": "r00_frontier_prerequisites_content_bound_judgment_required",
   "authoritative_room_state_published": false,
   "governance": {
     "repository": "https://github.com/cryptosourusTex/Frontier-Run",
@@ -85,16 +85,32 @@
     ],
     "publication_reason": "Native rooms contain mutable state and host-bound absolute paths."
   },
+  "frontier_prerequisite_binding": {
+    "package_id": "R-00",
+    "selector": "portable/control/NATIVE_RUNTIME_LOCK.json",
+    "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07",
+    "room_id": "bildingblocks-lim-frontier-prerequisites",
+    "sprint_id": "2026-07-r00-frontier-prerequisites",
+    "governance_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+    "portable_content_commit": "155f7d7cef04b02154cdeeed36628625bbe95223",
+    "portable_manifest_sha256": "39056ca0e16217ab5dc87cd16c4342d9b9d1cb06d233bf0fc6ac5106ff796e96",
+    "binding_sha256": "176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7",
+    "native_result": "PARTIAL",
+    "integrity": "VALID",
+    "authority": "EXTERNAL_DIFFERENT_FAMILY_JUDGE_REQUIRED"
+  },
   "execution": {
-    "current_slice": "R-00",
+    "current_slice": "R-00-frontier-prerequisites",
     "current_slice_result": "PARTIAL",
     "active_owner": "frontier-architect",
     "active_checker": "frontier-judge",
-    "portable_release_mode": "preview_only",
-    "worker_release": "blocked_pending_content_bound_native_integration",
+    "portable_release_mode": "content_bound_integrity_only",
+    "worker_release": "blocked_pending_different_family_judge_and_frontier_lock",
     "future_release_gate": [
       "frontier_run_native_validation",
-      "portable_overlay_package_readiness"
+      "portable_native_binding_authority",
+      "portable_overlay_package_readiness",
+      "independent_checker_receipts"
     ],
     "frontier_design_lock": "F-LOCK"
   },
