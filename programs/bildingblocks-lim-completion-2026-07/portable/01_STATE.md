@@ -41,8 +41,13 @@ rewritten.
 
 ## Open
 
-- `[OPEN — R-00]` Revalidate every finding against the observed LIM and
-  BildingBlocks heads, then promote only evidence-backed heads to reviewed SHAs.
+- `[PARTIAL — R-00]` All 31 findings have source-bound candidate dispositions and
+  the executable bootstrap can test them. A different-family frontier judge must
+  independently adjudicate the exact evidence before either reviewed SHA is
+  promoted.
+- `[BLOCKED — runtime authority]` The native binding can prove local integrity but
+  the current sprint/portfolio remain partial and blocked; no external judge anchor
+  exists.
 - `[OPEN — human decision]` Exact v0.1 product boundary, especially Blender,
   export, control-panel, and component-domain breadth.
 - `[OPEN — human decision]` LIM compute budget, base-model authorization,

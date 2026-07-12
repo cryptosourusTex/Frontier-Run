@@ -9,6 +9,7 @@ import copy
 import fnmatch
 import hashlib
 import hmac
+import importlib.util
 import io
 import json
 import os
@@ -58,6 +59,13 @@ ROOT_REQUIRED = [
     "frontier/ADVISORY_BRIDGE_CONTRACT.md",
     "frontier/ACCEPTANCE_MATRIX.json",
     "frontier/ORACLE_LOCK.json",
+    "frontier/bootstrap/R-A-001.bootstrap-lock.json",
+    "frontier/fixtures/r00/adversarial-mutations-v1.json",
+    "frontier/fixtures/r00/baseline-red-v1.json",
+    "frontier/fixtures/r00/valid-candidate-v1.json",
+    "frontier/oracles/r00/source-identity-policy-v1.json",
+    "frontier/runners/r00_source_identity.py",
+    "frontier/R00_BOOTSTRAP_REVIEW.md",
     "frontier/REVIEWS.json",
     "templates/WORKER_PACKET.md",
     "templates/CHECKER_PACKET.md",
@@ -66,10 +74,15 @@ ROOT_REQUIRED = [
     "control/auditions.json",
     "control/decisions.json",
     "control/state-events.json",
+    "control/NATIVE_RUNTIME_LOCK.json",
     "scripts/frozen_check.py",
+    "scripts/native_binding.py",
+    "scripts/test_native_binding.py",
+    "scripts/test_r00_source_identity.py",
     "scripts/test_verify_program.py",
     "AUDITIONS.md",
     "GITHUB_PUBLICATION.md",
+    "LOWER_TIER_EXECUTION_HANDOFF.md",
     "RESULT.md",
     "HARVEST.md",
 ]
@@ -113,6 +126,29 @@ FORBIDDEN_NPM_SUBCOMMANDS = {"publish", "exec", "login", "logout", "owner", "tok
 
 class ProgramError(ValueError):
     pass
+
+
+_NATIVE_BINDING_MODULE: Any | None = None
+
+
+def _native_binding_module() -> Any:
+    """Load the sibling verifier without relying on caller-controlled PYTHONPATH."""
+    global _NATIVE_BINDING_MODULE
+    if _NATIVE_BINDING_MODULE is not None:
+        return _NATIVE_BINDING_MODULE
+    path = ROOT / "scripts/native_binding.py"
+    spec = importlib.util.spec_from_file_location("workroom_native_binding", path)
+    if spec is None or spec.loader is None:
+        raise ProgramError("cannot load native binding verifier")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        sys.modules.pop(spec.name, None)
+        raise ProgramError(f"cannot load native binding verifier: {exc}") from exc
+    _NATIVE_BINDING_MODULE = module
+    return module
 
 
 def load_json(path: Path) -> Any:
@@ -1609,9 +1645,11 @@ def _readiness_blocks(package_id: str) -> list[str]:
         return [f"unknown package {package_id}"]
 
     blocks: list[str] = []
-    blocks.append(
-        "portable publication is preview-only; content-bound native runtime release is not implemented"
-    )
+    try:
+        native_report = _native_binding_module().inspect_native_binding("R-00")
+        blocks.extend(native_report.readiness_blocks())
+    except Exception as exc:
+        blocks.append(f"native binding verifier failed closed: {exc}")
     errors, _warnings = lint()
     if errors:
         blocks.append(f"workroom lint has {len(errors)} error(s)")
@@ -1697,9 +1735,20 @@ def print_ready(package_id: str) -> int:
     return 0
 
 
+def native_binding_status(package_id: str) -> int:
+    try:
+        return int(_native_binding_module().main(["status", package_id]))
+    except Exception as exc:
+        print(f"ERROR native binding verifier failed closed: {exc}")
+        return 1
+
+
 def selfcheck() -> int:
     completed = subprocess.run(
-        [sys.executable, "-m", "unittest", "-q", str(ROOT / "scripts/test_verify_program.py")],
+        [
+            sys.executable, "-m", "unittest", "discover",
+            "-s", str(ROOT / "scripts"), "-p", "test_*.py", "-q",
+        ],
         cwd=ROOT,
         check=False,
     )
@@ -1713,6 +1762,8 @@ def main() -> int:
     sub.add_parser("frontier-status")
     frontier_review = sub.add_parser("frontier-review-status")
     frontier_review.add_argument("package_id")
+    native_status = sub.add_parser("native-binding-status")
+    native_status.add_argument("package_id")
     ready = sub.add_parser("ready")
     ready.add_argument("package_id")
     sub.add_parser("selfcheck")
@@ -1731,6 +1782,8 @@ def main() -> int:
         return frontier_status()
     if args.command == "frontier-review-status":
         return frontier_review_status(args.package_id)
+    if args.command == "native-binding-status":
+        return native_binding_status(args.package_id)
     if args.command == "ready":
         return print_ready(args.package_id)
     if args.command == "selfcheck":

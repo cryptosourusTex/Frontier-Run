@@ -26,3 +26,19 @@ and the protected `R-A-001` runner and native binding remain open.
 **Open / blocked:** `R-00` is `PARTIAL`; worker release remains blocked on the
 preview-only release lock, protected runner, frozen auditions, architect
 qualification, and different-family judge qualification.
+
+## 2026-07-12 — Protected bootstrap and native binding candidate
+
+**Done:** Added the protected `R-A-001` runner/policy/fixtures and content-bound
+native integration. Added a completed frontier review form and lower-tier routing
+handoff without issuing any worker packet.
+
+**Verified:** Thirty-one self-tests pass; all frozen source controls behave exactly
+as declared; the current live candidate remains judgment-required at exit `2`.
+
+**Decided:** Replace the missing-integration hard-lock with concrete native-binding
+integrity and authority blockers. Preserve `PARTIAL`, `OPEN` reviewed pins, and
+`BLOCKED` worker release.
+
+**Open / blocked:** Different-family judge and authenticated authority, auditions,
+remaining runner adapters, `F-LOCK`, and all lower-tier execution.

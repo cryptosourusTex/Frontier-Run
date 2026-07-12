@@ -1,0 +1,14 @@
+{
+  "schema_version": "bildingblocks-lim/native-runtime-lock-v1",
+  "program_id": "bildingblocks-lim-completion-2026-07",
+  "bindings": [
+    {
+      "package_id": "R-00",
+      "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07",
+      "room_id": "bildingblocks-lim-frontier-prerequisites",
+      "sprint_id": "2026-07-r00-frontier-prerequisites",
+      "binding_output": "OUTPUTS/native-room-binding.json",
+      "sha256": "OPEN"
+    }
+  ]
+}

@@ -36,7 +36,9 @@ ordinary acceptance checks.
 
 ## Current enforcement state
 
-All runner adapters and auditions are intentionally `OPEN`; source pins and decisions
-are open; the matrix and oracle lock are provisional. `ready` and ordinary `packet`
-therefore block. This is the required safe state until the missing authority and
-independent evidence exist.
+Only `R-A-001` has a protected bootstrap adapter; its success semantics are
+technical evidence integrity, not judgment. Every other runner adapter, the audition
+suite, source pins, and decisions remain open, and the global matrix/oracle lock is
+provisional. The native binding is locally verifiable but lacks external authority.
+`ready` and ordinary `packet` therefore block. This is the required safe state until
+the missing authority and independent evidence exist.

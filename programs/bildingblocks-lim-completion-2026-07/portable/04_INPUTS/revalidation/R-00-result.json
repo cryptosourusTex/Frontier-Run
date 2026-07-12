@@ -17,8 +17,8 @@
   "worker_release": "BLOCKED",
   "acceptance_check": {
     "id": "R-A-001",
-    "status": "NOT_EXECUTABLE",
-    "runner_adapter": "OPEN"
+    "status": "BOOTSTRAP_EXECUTABLE_JUDGMENT_REQUIRED",
+    "runner_adapter": "frontier/runners/r00_source_identity.py"
   },
   "review": {
     "required_role": "frontier-judge",
@@ -31,11 +31,11 @@
     "sha256": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d"
   },
   "blockers": [
-    "portable publication is preview-only; content-bound native runtime release is not implemented",
-    "R-A-001 protected runner adapter is OPEN",
+    "native binding integrity is locally verifiable but the current native result is PARTIAL and lacks an external authority anchor",
+    "R-A-001 candidate remains judgment-required until a different-family frontier judge authorizes reviewed source pins",
     "audition suite is not frozen",
     "frontier-architect qualification is unavailable",
     "different-family frontier-judge qualification is unavailable"
   ],
-  "next_step": "Implement and independently review the native binding and R-A-001 runner, freeze auditions, then assign a different-family frontier judge to adjudicate this candidate evidence."
+  "next_step": "Run the protected bootstrap and native-binding handoff under a genuinely different-family frontier judge, then promote source pins only from an authenticated verdict; do not release workers."
 }

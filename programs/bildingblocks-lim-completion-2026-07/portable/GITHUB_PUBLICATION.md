@@ -33,8 +33,9 @@ workroom: stage frontier design and tiered completion plan for BildingBlocks + L
 5. Publish to a draft branch/PR only. Do not merge, tag, release, deploy, change
    visibility, or release a worker.
 
-After draft publication, `R-00` must revalidate the finding register and populate
-reviewed target SHAs before any implementation packet or target-source PR is routed.
+After draft publication, the collected `R-00` evidence must pass the protected
+runner and independent different-family judgment before reviewed target SHAs are
+promoted or any implementation packet is routed.
 
 ## Source-repository branch guidance
 
@@ -47,9 +48,9 @@ reviewed target SHAs before any implementation packet or target-source PR is rou
 
 ## Current blocker
 
-GitHub CLI access is authenticated and Frontier-Run is pinned. The current target
-heads differ from the previously reviewed sources, so `R-00` revalidation remains the
-next executable slice. Publication is limited to a draft branch/PR containing this
-clearly labelled portable packet. Live rooms and the portfolio remain host-local
-because they contain absolute isolation paths. No merge is authorized by this
-document.
+Frontier-Run governance is pinned and the draft branch contains source-bound `R-00`
+candidate evidence. The protected bootstrap and native binding make the next judge
+slice executable, but they deliberately do not self-authorize. Publication remains
+limited to the existing draft PR. Live rooms and the portfolio remain host-local
+because they contain absolute isolation paths; only their content-addressed binding
+selector is portable. No merge or worker release is authorized by this document.

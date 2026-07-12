@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -64,13 +65,20 @@ class ControlPlaneTests(unittest.TestCase):
             verify._scope_path_from_git_path("LIM", "bridge/producer.py", prefix),
         )
 
-    def test_portable_publication_release_is_preview_only(self) -> None:
+    def test_native_binding_replaces_hardlock_but_release_stays_blocked(self) -> None:
         blocks = verify._readiness_blocks("R-00")
-        self.assertTrue(any("preview-only" in block for block in blocks))
+        self.assertFalse(any("content-bound native runtime release is not implemented" in block for block in blocks))
+        self.assertTrue(any("native binding" in block for block in blocks))
         sink = io.StringIO()
         with contextlib.redirect_stdout(sink):
             self.assertEqual(2, verify.render_packet("R-00", "worker"))
         self.assertIn("No execution packet released", sink.getvalue())
+
+    def test_native_binding_status_fails_closed_without_runtime_envelope(self) -> None:
+        sink = io.StringIO()
+        with contextlib.redirect_stdout(sink):
+            self.assertEqual(1, verify.native_binding_status("R-00"))
+        self.assertIn("INVALID native binding", sink.getvalue())
 
     def test_unknown_receipt_version_is_rejected(self) -> None:
         receipt = json.loads((ROOT / "templates/RECEIPT.example.json").read_text(encoding="utf-8"))
@@ -104,6 +112,44 @@ class ControlPlaneTests(unittest.TestCase):
         )
         self.assertEqual(2, completed.returncode)
         self.assertIn("BLOCKED", completed.stdout)
+
+    def test_r00_bootstrap_is_envelope_gated_and_python_isolated(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            marker = temp_path / "sitecustomize-ran"
+            (temp_path / "sitecustomize.py").write_text(
+                f"from pathlib import Path\nPath({str(marker)!r}).write_text('unsafe')\n",
+                encoding="utf-8",
+            )
+            environment = os.environ.copy()
+            environment.update({
+                "PYTHONPATH": temp,
+                "WORKROOM_CONTROLLED_RUNNER": "1",
+                "WORKROOM_NETWORK_DISABLED": "1",
+                "WORKROOM_CREDENTIALS_ABSENT": "1",
+            })
+            completed = subprocess.run(
+                [
+                    sys.executable, "-I", "-B", str(ROOT / "scripts/frozen_check.py"),
+                    "R-A-001", "baseline_red",
+                ],
+                cwd=ROOT, env=environment, check=False,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+            self.assertFalse(marker.exists())
+
+            environment.pop("WORKROOM_CREDENTIALS_ABSENT")
+            blocked = subprocess.run(
+                [
+                    sys.executable, "-I", "-B", str(ROOT / "scripts/frozen_check.py"),
+                    "R-A-001", "baseline_red",
+                ],
+                cwd=ROOT, env=environment, check=False,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            self.assertEqual(2, blocked.returncode)
+            self.assertIn("WORKROOM_CREDENTIALS_ABSENT=1", blocked.stdout)
 
 
 if __name__ == "__main__":

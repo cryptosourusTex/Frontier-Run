@@ -3,6 +3,10 @@
 Copy one section per `F-*` package. The frontier architect writes the decision;
 a different frontier judge attacks it.
 
+The completed infrastructure form for the pre-execution source gate is
+`frontier/R00_BOOTSTRAP_REVIEW.md`. Its `ABSTAIN` is intentional: the available
+reviewers share the architect's model family and cannot certify the handoff.
+
 ## Identification
 
 - Frontier package ID:
@@ -55,3 +59,5 @@ a different frontier judge attacks it.
 - Required revisions:
 - Human decision still open:
 
+After a valid independent review, route bounded implementation according to
+`LOWER_TIER_EXECUTION_HANDOFF.md`; never infer release from this blank form.

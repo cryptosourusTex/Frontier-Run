@@ -41,22 +41,24 @@ source-bound evidence for all 31 findings: 26 confirmed, four changed, and one
 resolved. LIM passed 78 Python tests and 30/30 corpus pairs; BildingBlocks passed
 407 Python tests. No target source changed. The target `reviewed_sha` values
 remain open because this environment cannot supply the required different-family
-frontier judge, and `R-A-001` has no protected runner.
+frontier judge. `R-A-001` now has a protected bootstrap runner, but its live
+candidate correctly returns `JUDGMENT_REQUIRED` rather than self-certifying.
 
 Lower-tier execution remains blocked until all of the following are true:
 
 - all three native rooms and the external portfolio pass Frontier Run
   validation;
 - `R-00` has fresh target source locks and revalidation evidence;
-- a content-bound native-room release integration is implemented and
-  independently reviewed;
+- the content-bound native-room integration has a `DONE`/complete/closed run and an
+  independently authenticated authority anchor;
 - the packet's runner adapters, audition suite, and worker/checker qualification
   gates pass; and
 - the frontier design lock (`F-LOCK`) is accepted.
 
-This committed packet is deliberately **preview-only**. Its verifier always
-refuses ordinary packet release because it does not yet bind live native-room
-state to overlay evidence. Native Frontier Run validation and
+This committed packet remains operationally **preview-only**, but the reason is no
+longer a missing integration. Its verifier content-binds live native-room state to
+the portable packet and then rejects the current `PARTIAL`, blocked, locally
+attested result. Native Frontier Run validation and
 `python3 portable/scripts/verify_program.py ready <package-id>` are useful
 diagnostics, but neither is an execution release in this version. Merge, release,
 deployment, generated-code execution, training, repository visibility changes,
@@ -70,5 +72,7 @@ one bounded worker packet at a time, with an exact source SHA, dependency set,
 write scope, frozen checks, and independent checker. Nested Frontier-Run Git
 paths are translated back to packet-relative workroom scopes before validation.
 Workers cannot merge their own changes or weaken an oracle. Operational handoff
-requires the native binding, `R-00`, and `F-LOCK`; until then, the only permitted
-handoff is `--preview` and the correct state is **no worker released**.
+requires externally authorized native binding, judged `R-00`, and `F-LOCK`; until
+then, the only permitted handoff is `--preview` and the correct state is **no worker
+released**. The dormant routing order is recorded in
+`portable/LOWER_TIER_EXECUTION_HANDOFF.md`.

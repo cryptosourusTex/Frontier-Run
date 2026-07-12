@@ -11,12 +11,13 @@ license, publication, merge, release, deployment, and automation decisions.
 
 ## Current state
 
-The workroom is a provisional, fail-closed scaffold. The original adversarial review
-returned FAIL/ABSTAIN, and the remediators cannot self-certify their revisions. The
-GitHub CLI access is authenticated. Frontier-Run is pinned at `7edb89a`; current LIM
-and BildingBlocks heads are observed but have not yet been revalidated against the
-finding register. See `PORTABLE_PACKET_NOTICE.md`: this directory is a planning
-overlay, not a live Frontier-Run room. No target source changed.
+The workroom is a provisional, fail-closed scaffold. Frontier-Run is pinned at
+`7edb89a`; all 31 findings have source-bound candidate dispositions at the current
+LIM and BildingBlocks heads. The `R-A-001` bootstrap and native binding can now
+verify integrity, but same-family agents cannot certify their own revisions and no
+different-family judge is available. See `PORTABLE_PACKET_NOTICE.md`: this
+directory is a planning overlay, not a live Frontier-Run room. No target source
+changed.
 
 ## Start here
 
@@ -24,6 +25,7 @@ overlay, not a live Frontier-Run room. No target source changed.
 python3 scripts/verify_program.py lint
 python3 scripts/verify_program.py selfcheck
 python3 scripts/verify_program.py frontier-status
+python3 scripts/verify_program.py native-binding-status R-00
 ```
 
 To inspect a future handoff without releasing it:
@@ -46,10 +48,11 @@ preview into an executor.
 
 ## Order of operation
 
-1. Keep the exact private repositories connected and run `R-00` against the
-   observed heads recorded in `04_INPUTS/sources.lock.json`.
-2. Revalidate the immutable finding register, then promote only evidence-backed
-   observed heads to reviewed SHAs.
+1. Keep the exact private repositories connected and reproduce the protected
+   `R-A-001` controls/candidate against the recorded heads.
+2. Have a genuinely different-family frontier judge adjudicate the exact evidence,
+   packet commit, bootstrap lock, and native binding; promote reviewed SHAs only
+   from an authenticated verdict.
 3. Resolve only the human decisions needed for the selected v0.1 boundary.
 4. Complete the seven `F-*` contracts, fixtures, and protected runner adapters.
 5. Have a different frontier model family issue one source-and-hash-bound review per
@@ -58,6 +61,9 @@ preview into an executor.
 7. Release one ready package at a time. A worker returns `READY_FOR_CHECK`; only its
    assigned independent checker may return `PASS`.
 8. Run `REL-01`; publication is a separate exact human-authorized `PUB-01` action.
+
+The dependency-ordered dormant worker/checker seam is documented in
+`LOWER_TIER_EXECUTION_HANDOFF.md`.
 
 ## Program rooms
 

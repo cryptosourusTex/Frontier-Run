@@ -12,10 +12,14 @@ control workspace:
 2. LIM, observed at `3a0860e847eb9fd3f780ffae1533ef1f2aba8d72`;
 3. BildingBlocks, observed at `03cff2806c4f440e118b94291ebd32251860c651`.
 
-The target heads are observed inputs, not reviewed findings. The first active slice
-is `R-00` source revalidation. Until it passes, target `reviewed_sha` values remain
-`OPEN`, all frontier reviews remain non-PASS, and no lower-tier execution packet may
-be released.
+A separate frontier-prerequisite portfolio contains the content-binding sprint for
+this publication. Its portable selector carries only run/room/sprint identity and a
+SHA-256 digest; all host paths remain outside Git.
+
+The target heads are observed inputs with source-bound candidate revalidation, not
+reviewed pins. `R-00` evidence covers all 31 findings, but independent judgment is
+still unavailable. Target `reviewed_sha` values therefore remain `OPEN`, all
+frontier reviews remain non-PASS, and no lower-tier execution packet may be released.
 
 The intended operational policy is cumulative:
 
@@ -26,7 +30,8 @@ verify_program.py ready <logical-package-id>
 ```
 
 A native Frontier-Run `DONE` is insufficient without the overlay's independently
-validated checker receipt. This published verifier does not yet bind those two
-evidence systems, so it is hard-locked to preview-only mode and always refuses an
-ordinary packet release. A frontier-reviewed, content-bound native integration is
-required before that lock may change. `PUB-01` remains a separate human-only action.
+validated checker receipt. The published verifier now content-binds a selected
+native sprint and portable commit, then evaluates runtime authority separately.
+The current bound sprint is `PARTIAL`, its portfolio is blocked, and no external
+judge attestation exists, so ordinary packet release still fails closed. `PUB-01`
+remains a separate human-only action.

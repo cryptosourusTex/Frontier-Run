@@ -77,3 +77,25 @@ architect/judge qualifications.
 runner adapters and fixtures; independent different-family PASS reviews; frozen
 auditions; human product/data/compute/license decisions; and every worker, merge,
 release, deployment, visibility, training, and final-publication action.
+
+## 2026-07-12 — Frontier prerequisites made executable without self-certification
+
+**Done:** Implemented an `R-A-001`-only bootstrap lock, isolated dispatcher,
+source-identity runner, frozen positive/baseline/adversarial fixtures, and a
+content-bound native-room verifier/generator. Completed the frontier bootstrap form
+and dependency-ordered lower-tier handoff contract.
+
+**Verified:** Room lint passes. Thirty-one control/source/native tests pass. The
+baseline, positive, and 22 exact-code negative controls pass. The live candidate
+reconciles Frontier-Run, LIM, and BildingBlocks, then exits `2` with
+`EVIDENCE_VALID_NOT_JUDGED` and `JUDGMENT_REQUIRED`. Every non-R-A-001 check remains
+blocked while the global matrix/oracle lock is provisional.
+
+**Decided:** A locally coherent bootstrap or native binding is integrity evidence,
+not authority. The selected native sprint must bind this exact portable content
+commit, and the selector is the only permitted portable change afterward. The
+sprint remains `PARTIAL` until a different-family frontier judge is available.
+
+**Open / blocked:** Target reviewed pins, external judge attestation, frozen
+auditions and remaining adapters, `F-LOCK`, all lower-tier packets, and every
+human-reserved merge/release/deploy/publish/training action.
