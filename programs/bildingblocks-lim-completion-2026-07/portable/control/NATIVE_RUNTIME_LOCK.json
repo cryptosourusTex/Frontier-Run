@@ -8,7 +8,7 @@
       "room_id": "bildingblocks-lim-frontier-prerequisites-hardened",
       "sprint_id": "2026-07-r00-frontier-prerequisites-hardened",
       "binding_output": "OUTPUTS/native-room-binding.json",
-      "sha256": "OPEN"
+      "sha256": "f6f17c5735d955a833eff672e6c23f078ad37348158d1f27eb6821d40aba236d"
     }
   ]
 }
