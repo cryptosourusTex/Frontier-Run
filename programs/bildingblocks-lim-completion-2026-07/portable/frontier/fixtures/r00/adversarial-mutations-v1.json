@@ -1,0 +1,160 @@
+{
+  "schema_version": "frontier/r00-mutation-suite-v1",
+  "fixture_id": "R-A-001-adversarial-v1",
+  "base_fixture": "frontier/fixtures/r00/valid-candidate-v1.json",
+  "cases": [
+    {
+      "id": "repository-substitution",
+      "operation": "set",
+      "path": ["source_facts", "lim", "repository"],
+      "value": "https://github.com/example/LIM",
+      "expected_error_codes": ["E_SOURCE_REPOSITORY"]
+    },
+    {
+      "id": "branch-substitution",
+      "operation": "set",
+      "path": ["source_facts", "lim", "branch"],
+      "value": "develop",
+      "expected_error_codes": ["E_SOURCE_BRANCH"]
+    },
+    {
+      "id": "stale-origin-head",
+      "operation": "set",
+      "path": ["source_facts", "lim", "origin_branch_commit"],
+      "value": "1111111111111111111111111111111111111111",
+      "expected_error_codes": ["E_SOURCE_ORIGIN_HEAD"]
+    },
+    {
+      "id": "tree-substitution",
+      "operation": "set",
+      "path": ["source_facts", "bildingblocks", "tree"],
+      "value": "2222222222222222222222222222222222222222",
+      "expected_error_codes": ["E_SOURCE_TREE"]
+    },
+    {
+      "id": "claimed-dirty-source",
+      "operation": "set",
+      "path": ["source_facts", "frontier_run", "clean"],
+      "value": false,
+      "expected_error_codes": ["E_SOURCE_CLEAN"]
+    },
+    {
+      "id": "register-digest-substitution",
+      "operation": "set",
+      "path": ["register", "declared_digest"],
+      "value": "3333333333333333333333333333333333333333333333333333333333333333",
+      "expected_error_codes": ["E_REGISTER_DIGEST"]
+    },
+    {
+      "id": "duplicate-finding-id",
+      "operation": "append",
+      "path": ["projects", "lim", "findings"],
+      "value": {"id": "LIM-REV-01", "disposition": "CONFIRMED"},
+      "expected_error_codes": ["E_FINDING_DUPLICATE"]
+    },
+    {
+      "id": "missing-finding-id",
+      "operation": "delete",
+      "path": ["projects", "lim", "findings", 0],
+      "expected_error_codes": ["E_FINDING_COVERAGE"]
+    },
+    {
+      "id": "extra-finding-id",
+      "operation": "append",
+      "path": ["projects", "cross-project", "findings"],
+      "value": {"id": "X-REV-99", "disposition": "CONFIRMED"},
+      "expected_error_codes": ["E_FINDING_COVERAGE"]
+    },
+    {
+      "id": "wrong-project-partition",
+      "operation": "move",
+      "path": ["projects", "lim", "findings", 0],
+      "destination": ["projects", "cross-project", "findings"],
+      "expected_error_codes": ["E_FINDING_PARTITION"]
+    },
+    {
+      "id": "invalid-disposition",
+      "operation": "set",
+      "path": ["projects", "bildingblocks", "findings", 0, "disposition"],
+      "value": "FIXED_MAYBE",
+      "expected_error_codes": ["E_FINDING_DISPOSITION"]
+    },
+    {
+      "id": "forged-project-summary",
+      "operation": "set",
+      "path": ["projects", "lim", "summary", "CONFIRMED"],
+      "value": 11,
+      "expected_error_codes": ["E_PROJECT_SUMMARY"]
+    },
+    {
+      "id": "unsafe-log-path",
+      "operation": "set",
+      "path": ["logs", "source_identity", "path"],
+      "value": "../../source-identity.txt",
+      "expected_error_codes": ["E_PATH"]
+    },
+    {
+      "id": "log-digest-substitution",
+      "operation": "set",
+      "path": ["logs", "lim_baseline", "declared_digest"],
+      "value": "4444444444444444444444444444444444444444444444444444444444444444",
+      "expected_error_codes": ["E_LOG_DIGEST"]
+    },
+    {
+      "id": "formal-pass-overclaim",
+      "operation": "set",
+      "path": ["result", "formal_status"],
+      "value": "PASS",
+      "expected_error_codes": ["E_FORMAL_OVERCLAIM"]
+    },
+    {
+      "id": "worker-release-overclaim",
+      "operation": "set",
+      "path": ["result", "worker_release"],
+      "value": "READY",
+      "expected_error_codes": ["E_RELEASE_OVERCLAIM"]
+    },
+    {
+      "id": "reviewed-pin-overclaim",
+      "operation": "set",
+      "path": ["source_lock", "lim", "reviewed_sha"],
+      "value": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "expected_error_codes": ["E_PIN_OVERCLAIM"]
+    },
+    {
+      "id": "live-origin-head-substitution",
+      "operation": "set",
+      "path": ["live", "lim", "origin_branch_commit"],
+      "value": "5555555555555555555555555555555555555555",
+      "expected_error_codes": ["E_LIVE_ORIGIN_HEAD"]
+    },
+    {
+      "id": "live-dirty-checkout",
+      "operation": "set",
+      "path": ["live", "bildingblocks", "clean"],
+      "value": false,
+      "expected_error_codes": ["E_LIVE_DIRTY"]
+    },
+    {
+      "id": "live-repository-substitution",
+      "operation": "set",
+      "path": ["live", "frontier_run", "repository"],
+      "value": "https://github.com/example/Frontier-Run",
+      "expected_error_codes": ["E_LIVE_REPOSITORY"]
+    },
+    {
+      "id": "unexpected-normalized-field",
+      "operation": "set",
+      "path": ["unexpected"],
+      "value": true,
+      "expected_error_codes": ["E_SCHEMA_FIELDS"]
+    },
+    {
+      "id": "forged-result-count",
+      "operation": "set",
+      "path": ["result", "finding_summary", "total"],
+      "value": 30,
+      "expected_error_codes": ["E_RESULT_COUNTS"]
+    }
+  ]
+}

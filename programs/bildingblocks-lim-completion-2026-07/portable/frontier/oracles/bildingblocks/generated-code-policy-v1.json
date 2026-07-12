@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "status": "provisional",
+  "contract": "GENERATED_CODE_SECURITY_CONTRACT.md v0.2",
+  "identifier_patterns": {
+    "component_template_id": "^[a-z][a-z0-9_]{0,63}$",
+    "parameter_name": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+  },
+  "allowed_transforms": [
+    "identity",
+    "mm_to_cm",
+    "deg_to_rad"
+  ],
+  "generated_literal_types": [
+    "finite_number",
+    "boolean"
+  ],
+  "forbidden_generated_literal_types": [
+    "string",
+    "enum",
+    "null",
+    "bytes",
+    "list",
+    "mapping",
+    "object",
+    "nan",
+    "infinity",
+    "complex"
+  ],
+  "integrity": {
+    "normalization": "RFC8785",
+    "digest": "sha256",
+    "signing": "unavailable",
+    "published_generation_requires_verified_manifest": true
+  },
+  "execution": {
+    "default_state": "unavailable",
+    "automatic_execution": "forbidden",
+    "unit_tests_execute_external_automation": false,
+    "authorization_single_use": true,
+    "authorization_rehash_before_execution": true
+  },
+  "hostile_cases": [
+    {"id": "id_quote", "entry": "identifier", "value": "d_Width\"", "expected_code": "E_IDENTIFIER", "expected_exit": 2},
+    {"id": "id_crlf", "entry": "identifier", "value": "d_Width\r\nEnd Sub", "expected_code": "E_IDENTIFIER", "expected_exit": 2},
+    {"id": "id_unicode_confusable", "entry": "identifier", "value": "d_Wіdth", "expected_code": "E_IDENTIFIER", "expected_exit": 2},
+    {"id": "id_casefold_collision", "entry": "binding_set", "value": ["d_Width", "d_width"], "expected_code": "E_BINDING", "expected_exit": 2},
+    {"id": "raw_code_template", "entry": "component_schema_code_template", "value": "InventorVb.DocumentUpdate()", "expected_code": "E_TEMPLATE_TRUST", "expected_exit": 2},
+    {"id": "raw_transform", "entry": "binding_transform", "value": "value : Document.Save()", "expected_code": "E_BINDING", "expected_exit": 2},
+    {"id": "literal_end_sub", "entry": "parameter_value", "value": "End Sub", "expected_code": "E_TYPE", "expected_exit": 2},
+    {"id": "literal_document_save", "entry": "parameter_value", "value": "ThisDoc.Document.Save()", "expected_code": "E_TYPE", "expected_exit": 2},
+    {"id": "literal_nul", "entry": "parameter_value", "value": "x\u0000y", "expected_code": "E_TYPE", "expected_exit": 2},
+    {"id": "literal_nan", "entry": "parameter_value_tag", "value": "python_float_nan", "expected_code": "E_LITERAL", "expected_exit": 2},
+    {"id": "literal_positive_infinity", "entry": "parameter_value_tag", "value": "python_float_inf", "expected_code": "E_LITERAL", "expected_exit": 2},
+    {"id": "path_parent", "entry": "relative_path", "value": "../../outside.ipt", "expected_code": "E_PATH_ESCAPE", "expected_exit": 2},
+    {"id": "path_absolute_posix", "entry": "relative_path", "value": "/tmp/outside.ipt", "expected_code": "E_PATH", "expected_exit": 2},
+    {"id": "path_absolute_windows", "entry": "relative_path", "value": "C:\\temp\\outside.ipt", "expected_code": "E_PATH", "expected_exit": 2},
+    {"id": "path_unc", "entry": "relative_path", "value": "\\\\server\\share\\outside.ipt", "expected_code": "E_PATH", "expected_exit": 2},
+    {"id": "checksum_tamper", "entry": "component_manifest", "value": "content_changed_after_digest", "expected_code": "E_INTEGRITY", "expected_exit": 2},
+    {"id": "checksum_missing_published", "entry": "component_manifest", "value": "published_without_manifest", "expected_code": "E_INTEGRITY_REQUIRED", "expected_exit": 2},
+    {"id": "platform_non_windows", "entry": "execution_platform", "value": "non_windows", "expected_code": "E_PLATFORM_UNSUPPORTED", "expected_exit": 3},
+    {"id": "auth_artifact_mismatch", "entry": "authorization", "value": "artifact_hash_changed", "expected_code": "E_AUTH_MISMATCH", "expected_exit": 2},
+    {"id": "auth_expired", "entry": "authorization", "value": "expired", "expected_code": "E_AUTH_EXPIRED", "expected_exit": 2},
+    {"id": "auth_reused", "entry": "authorization", "value": "nonce_already_consumed", "expected_code": "E_AUTH_REUSED", "expected_exit": 2}
+  ],
+  "required_assertions_per_hostile_case": [
+    "stable_error_code",
+    "expected_exit",
+    "no_output_artifact",
+    "no_external_automation_call",
+    "no_secret_or_private_path_in_logs"
+  ],
+  "human_blockers": [
+    "canonical_source_sha",
+    "external_automation_surface_selection",
+    "approved_platform_matrix",
+    "trusted_template_inventory_and_hashes",
+    "target_document_identity_policy",
+    "signing_or_key_custody",
+    "authorization_ui_and_audit_retention"
+  ]
+}

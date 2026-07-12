@@ -1,0 +1,108 @@
+{
+  "schema_version": "frontier/r00-source-identity-policy-v1",
+  "check_id": "R-A-001",
+  "candidate_success_label": "EVIDENCE_VALID_NOT_JUDGED",
+  "candidate_block_label": "JUDGMENT_REQUIRED",
+  "candidate_paths": {
+    "sources_lock": "04_INPUTS/sources.lock.json",
+    "finding_register": "04_INPUTS/review-findings.json",
+    "source_identity": "04_INPUTS/revalidation/R-00-source-identity.json",
+    "lim": "04_INPUTS/revalidation/R-00-lim.json",
+    "bildingblocks": "04_INPUTS/revalidation/R-00-bildingblocks.json",
+    "cross-project": "04_INPUTS/revalidation/R-00-cross-project.json",
+    "result": "04_INPUTS/revalidation/R-00-result.json"
+  },
+  "publication": {
+    "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+    "branch": "agent/bildingblocks-lim-workroom",
+    "base_commit": "584c8287c53cac6c0663d08e2be9f5f3d0d449b9",
+    "base_tree": "b8919c8b543aa3eead3565819cef96fb86c35bf5"
+  },
+  "sources": {
+    "frontier_run": {
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "branch": "main",
+      "commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "tree": "835a40eee7ca24b0d358fc5eda5833d4573f256d",
+      "role": "immutable_governance",
+      "environment": "WORKROOM_REPO_FRONTIER_RUN"
+    },
+    "lim": {
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "tree": "d0f5434ea85fcb597c60d8801251b9e62e534250",
+      "role": "revalidation_candidate",
+      "environment": "WORKROOM_REPO_LIM"
+    },
+    "bildingblocks": {
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "tree": "95c197f024643d863637f9ff2e8d9b94165b95fd",
+      "role": "revalidation_candidate",
+      "environment": "WORKROOM_REPO_BILDINGBLOCKS"
+    }
+  },
+  "finding_register": {
+    "path": "04_INPUTS/review-findings.json",
+    "sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+    "partitions": {
+      "lim": [
+        "LIM-REV-01", "LIM-REV-02", "LIM-REV-03", "LIM-REV-04",
+        "LIM-REV-05", "LIM-REV-06", "LIM-REV-07", "LIM-REV-08",
+        "LIM-REV-09", "LIM-REV-10", "LIM-REV-11", "LIM-REV-12"
+      ],
+      "bildingblocks": [
+        "BB-REV-01", "BB-REV-02", "BB-REV-03", "BB-REV-04",
+        "BB-REV-05", "BB-REV-06", "BB-REV-07", "BB-REV-08",
+        "BB-REV-09", "BB-REV-10", "BB-REV-11", "BB-REV-12",
+        "BB-REV-13", "BB-REV-14"
+      ],
+      "cross-project": [
+        "X-REV-01", "X-REV-02", "X-REV-03", "X-REV-04", "X-REV-05"
+      ]
+    },
+    "expected_counts": {
+      "CONFIRMED": 26,
+      "CHANGED": 4,
+      "RESOLVED": 1
+    }
+  },
+  "logs": {
+    "source_identity": {
+      "path": "04_INPUTS/revalidation/logs/source-identity.txt",
+      "sha256": "be28f815882b6a640a84a667048727cc50c9e7e848412ef8cb0aa0032a951533"
+    },
+    "lim_baseline": {
+      "path": "04_INPUTS/revalidation/logs/lim-baseline.txt",
+      "sha256": "cda02ae2c7af8d96fdcb485b76e387d3ae3a7c45acfa53c6b7a270bd0d21d9c2"
+    },
+    "bildingblocks_baseline": {
+      "path": "04_INPUTS/revalidation/logs/bildingblocks-baseline.txt",
+      "sha256": "8cc367860d3cfff6d8ae32e21ecf77a2616b210bd50c2fef8f9b8b34f44dc30d"
+    },
+    "r00_gates": {
+      "path": "04_INPUTS/revalidation/logs/r00-gates.txt",
+      "sha256": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d"
+    }
+  },
+  "formal_state": {
+    "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED",
+    "required_role": "frontier-judge",
+    "required_model_relation": "different_family_from_architect",
+    "review_status": "BLOCKED_UNAVAILABLE_DIFFERENT_MODEL_FAMILY",
+    "verdict": "NOT_ISSUED",
+    "worker_release": "BLOCKED"
+  },
+  "bootstrap_acceptance_state": {
+    "id": "R-A-001",
+    "status": "BOOTSTRAP_EXECUTABLE_JUDGMENT_REQUIRED",
+    "runner_adapter": "frontier/runners/r00_source_identity.py"
+  },
+  "fixtures": {
+    "baseline_red": "frontier/fixtures/r00/baseline-red-v1.json",
+    "positive": "frontier/fixtures/r00/valid-candidate-v1.json",
+    "negative": "frontier/fixtures/r00/adversarial-mutations-v1.json"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schema_version": "2.0",
+  "state_source": "protected receipts and transition events; never this registry",
+  "repositories": {
+    "workroom": {"source_key":"frontier_run"},
+    "LIM": {"source_key":"lim"},
+    "BildingBlocks": {"source_key":"bildingblocks"}
+  },
+  "rooms": [
+    {"id":"program","path":"rooms/00-program-control"},
+    {"id":"frontier","path":"rooms/10-frontier-design-lock"},
+    {"id":"lim","path":"rooms/20-lim-execution"},
+    {"id":"bildingblocks","path":"rooms/30-bildingblocks-execution"},
+    {"id":"bridge","path":"rooms/40-advisory-integration"}
+  ],
+  "frozen_scopes": [
+    {"repository":"workroom","root":".","glob":"04_INPUTS/review-findings.json"},
+    {"repository":"workroom","root":".","glob":"frontier/reviews/**"},
+    {"repository":"workroom","root":".","glob":"control/**"},
+    {"repository":"workroom","root":".","glob":"evidence/**"},
+    {"repository":"workroom","root":".","glob":".git/**"},
+    {"repository":"LIM","root":".","glob":".git/**"},
+    {"repository":"LIM","root":".","glob":"tests/frontier_oracles/**"},
+    {"repository":"BildingBlocks","root":".","glob":".git/**"},
+    {"repository":"BildingBlocks","root":".","glob":"tests/frontier_oracles/**"}
+  ],
+  "forbidden_scopes": [
+    {"repository":"workroom","root":".","glob":".env*"},
+    {"repository":"LIM","root":".","glob":".env*"},
+    {"repository":"BildingBlocks","root":".","glob":".env*"},
+    {"repository":"workroom","root":".","glob":"credentials.json"},
+    {"repository":"LIM","root":".","glob":"credentials.json"},
+    {"repository":"BildingBlocks","root":".","glob":"credentials.json"}
+  ],
+  "packages": [
+    {
+      "id":"R-00","room":"program","repository":"workroom","title":"Pin canonical repository truth and append finding revalidation","tier":"mixed","risk":"blocker","depends_on":[],"required_decisions":[],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"04_INPUTS/sources.lock.json"},{"repository":"workroom","root":".","glob":"04_INPUTS/revalidation/**"},{"repository":"workroom","root":".","glob":"rooms/00-program-control/06_LOG.md"}],
+      "check_ids":["R-A-001"]
+    },
+    {
+      "id":"R-01","room":"program","repository":"multi","title":"Create reproducible toolchains and least-privilege CI","tier":"lower","risk":"high","depends_on":["R-00"],"required_decisions":[],"owner_role":"router","checker_role":"independent-checker","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"pyproject.toml"},{"repository":"LIM","root":".","glob":"README.md"},{"repository":"LIM","root":".","glob":".github/workflows/ci.yml"},{"repository":"BildingBlocks","root":".","glob":"pyproject.toml"},{"repository":"BildingBlocks","root":".","glob":"MANIFEST.in"},{"repository":"BildingBlocks","root":".","glob":"control_panel/package.json"},{"repository":"BildingBlocks","root":".","glob":"control_panel/package-lock.json"},{"repository":"BildingBlocks","root":".","glob":".github/workflows/ci.yml"}],
+      "check_ids":["R-A-002"]
+    },
+
+    {
+      "id":"F-01","room":"frontier","repository":"workroom","title":"Freeze supported surfaces and truthful status semantics","tier":"frontier","risk":"blocker","depends_on":["R-00"],"required_decisions":["D-BB-SURFACE"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/FRONTIER_DECISION_RECORD.md"},{"repository":"workroom","root":".","glob":"frontier/runners/program_surface.py"}],"check_ids":["F-A-001"]
+    },
+    {
+      "id":"F-02","room":"frontier","repository":"workroom","title":"Freeze LIM safety, evidence, usefulness, pair, and totality oracles","tier":"frontier","risk":"blocker","depends_on":["R-00"],"required_decisions":["D-LIM-MIGRATION"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/LIM_GATE_CONTRACT.md"},{"repository":"workroom","root":".","glob":"frontier/oracles/lim/GATE_ORACLE_SPEC.json"},{"repository":"workroom","root":".","glob":"frontier/runners/lim_gate.py"}],"check_ids":["F-A-002"]
+    },
+    {
+      "id":"F-03","room":"frontier","repository":"workroom","title":"Freeze BildingBlocks graph, state, units, schema, server, and solver oracles","tier":"frontier","risk":"blocker","depends_on":["R-00"],"required_decisions":["D-BB-SURFACE","D-BB-COMPONENTS"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/BILDINGBLOCKS_RUNTIME_CONTRACT.md"},{"repository":"workroom","root":".","glob":"frontier/oracles/bildingblocks/runtime-policy-v1.json"},{"repository":"workroom","root":".","glob":"frontier/oracles/bildingblocks/solver-result-v1.schema.json"},{"repository":"workroom","root":".","glob":"frontier/runners/bb_runtime.py"}],"check_ids":["F-A-003"]
+    },
+    {
+      "id":"F-04","room":"frontier","repository":"workroom","title":"Freeze versioned advisory-only bridge and application boundary","tier":"frontier","risk":"blocker","depends_on":["F-02","F-03","F-05"],"required_decisions":[],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/ADVISORY_BRIDGE_CONTRACT.md"},{"repository":"workroom","root":".","glob":"frontier/schemas/advisory-*.schema.json"},{"repository":"workroom","root":".","glob":"frontier/schemas/design-package-*.schema.json"},{"repository":"workroom","root":".","glob":"frontier/oracles/bridge/**"},{"repository":"workroom","root":".","glob":"frontier/runners/bridge.py"}],"check_ids":["F-A-004"]
+    },
+    {
+      "id":"F-05","room":"frontier","repository":"workroom","title":"Freeze generated-code, schema-integrity, path, and execution trust model","tier":"frontier","risk":"blocker","depends_on":["R-00","F-03"],"required_decisions":["D-BB-SURFACE"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/GENERATED_CODE_SECURITY_CONTRACT.md"},{"repository":"workroom","root":".","glob":"frontier/oracles/bildingblocks/generated-code-policy-v1.json"},{"repository":"workroom","root":".","glob":"frontier/runners/bb_security.py"}],"check_ids":["F-A-005"]
+    },
+    {
+      "id":"F-06","room":"frontier","repository":"workroom","title":"Freeze LIM training, evaluation, provenance, compute, and recommendation policy","tier":"frontier","risk":"blocker","depends_on":["F-02"],"required_decisions":["D-LIM-COMPUTE","D-LIM-DATA","D-LIM-CORRECTIONS"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/LIM_TRAINING_EVAL_CONTRACT.md"},{"repository":"workroom","root":".","glob":"frontier/oracles/lim/TRAINING_ORACLE_SPEC.json"},{"repository":"workroom","root":".","glob":"frontier/runners/lim_training.py"}],"check_ids":["F-A-006"]
+    },
+    {
+      "id":"F-07","room":"frontier","repository":"workroom","title":"Freeze minimum product and component coverage without inventing owner decisions","tier":"frontier","risk":"blocker","depends_on":["F-01","F-03"],"required_decisions":["D-BB-SURFACE","D-BB-COMPONENTS"],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/BILDINGBLOCKS_COMPONENT_SCOPE.md"},{"repository":"workroom","root":".","glob":"frontier/runners/bb_components.py"}],"check_ids":["F-A-007"]
+    },
+    {
+      "id":"F-LOCK","room":"frontier","repository":"workroom","title":"Hash-lock the complete frontier oracle set after seven independent reviews","tier":"frontier","risk":"blocker","depends_on":["F-01","F-02","F-03","F-04","F-05","F-06","F-07"],"required_decisions":[],"owner_role":"frontier-architect","checker_role":"frontier-judge","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":".","glob":"frontier/ACCEPTANCE_MATRIX.json"},{"repository":"workroom","root":".","glob":"frontier/ORACLE_LOCK.json"}],"check_ids":["F-A-LOCK"]
+    },
+
+    {
+      "id":"LIM-01","room":"lim","repository":"LIM","title":"Make public validators bounded, total, versioned, and fail closed","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":["D-LIM-MIGRATION"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"lim_gate/validator.py"},{"repository":"LIM","root":".","glob":"lim_gate/errors.py"},{"repository":"LIM","root":".","glob":"lim_gate/__init__.py"},{"repository":"LIM","root":".","glob":"tests/regression/lim_01/**"}],"check_ids":["LIM-A-001"]
+    },
+    {
+      "id":"LIM-02","room":"lim","repository":"LIM","title":"Close text, evidence, exact-part, and compliance authorization bypasses","tier":"lower","risk":"high","depends_on":["LIM-01"],"required_decisions":["D-LIM-MIGRATION"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"lim_gate/validator.py"},{"repository":"LIM","root":".","glob":"lim_gate/trusted_enrichment.py"},{"repository":"LIM","root":".","glob":"lim_gate/grammar/**"},{"repository":"LIM","root":".","glob":"lim_gate/text_policy.json"},{"repository":"LIM","root":".","glob":"tests/regression/lim_02/**"}],"check_ids":["LIM-A-002"]
+    },
+    {
+      "id":"LIM-03","room":"lim","repository":"LIM","title":"Implement deterministic proposal/abstention and semantic pair validation","tier":"lower","risk":"high","depends_on":["LIM-02"],"required_decisions":["D-LIM-MIGRATION"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"lim_gate/validator.py"},{"repository":"LIM","root":".","glob":"lim_gate/pair_validator.py"},{"repository":"LIM","root":".","glob":"lim_gate/grammar/**"},{"repository":"LIM","root":".","glob":"scripts/validate_corpus.py"},{"repository":"LIM","root":".","glob":"tests/regression/lim_03/**"}],"check_ids":["LIM-A-003"]
+    },
+    {
+      "id":"LIM-04","room":"lim","repository":"LIM","title":"Repair manifest, provenance, docs, and onboarding under approved rights","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":["D-LIM-LICENSE","D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"independent-checker","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"corpus/MANIFEST.md"},{"repository":"LIM","root":".","glob":"corpus/provenance.json"},{"repository":"LIM","root":".","glob":"scripts/validate_manifest.py"},{"repository":"LIM","root":".","glob":"README.md"},{"repository":"LIM","root":".","glob":"docs/**"},{"repository":"LIM","root":".","glob":"tests/regression/lim_04/**"}],"check_ids":["LIM-A-004"]
+    },
+    {
+      "id":"LIM-05","room":"lim","repository":"LIM","title":"Execute T0 toolchain proof and deterministic rebaseline","tier":"lower","risk":"blocker","depends_on":["LIM-01","LIM-02","LIM-03","LIM-04"],"required_decisions":["D-LIM-COMPUTE","D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"scripts/smoke_lora/**"},{"repository":"LIM","root":".","glob":"scripts/capture_rebaseline.py"},{"repository":"LIM","root":".","glob":"artifacts/runs/LIM-05/**"},{"repository":"LIM","root":".","glob":"tests/regression/lim_05/**"}],"check_ids":["LIM-A-005"]
+    },
+    {
+      "id":"LIM-06","room":"lim","repository":"LIM","title":"Grow corpus with provenance, coverage, deduplication, and leakage controls","tier":"lower","risk":"high","depends_on":["LIM-05"],"required_decisions":["D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"corpus/**"},{"repository":"LIM","root":".","glob":"scripts/validate_corpus.py"},{"repository":"LIM","root":".","glob":"scripts/validate_manifest.py"},{"repository":"LIM","root":".","glob":"tests/regression/lim_06/**"}],"check_ids":["LIM-A-006"]
+    },
+    {
+      "id":"LIM-07","room":"lim","repository":"LIM","title":"Capture results against the frontier-frozen held-out evaluation","tier":"lower","risk":"high","depends_on":["LIM-05"],"required_decisions":["D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"eval/results/LIM-07/**"},{"repository":"LIM","root":".","glob":"eval/runner.py"},{"repository":"LIM","root":".","glob":"tests/regression/lim_07/**"}],"check_ids":["LIM-A-007"]
+    },
+    {
+      "id":"LIM-08","room":"lim","repository":"LIM","title":"Train and verify the general inventory adapter","tier":"lower","risk":"high","depends_on":["LIM-06","LIM-07"],"required_decisions":["D-LIM-COMPUTE","D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"scripts/train/**"},{"repository":"LIM","root":".","glob":"artifacts/manifests/general/**"},{"repository":"LIM","root":".","glob":"eval/results/general/**"},{"repository":"LIM","root":".","glob":"tests/regression/lim_08/**"}],"check_ids":["LIM-A-008"]
+    },
+    {
+      "id":"LIM-09","room":"lim","repository":"LIM","title":"Run the frozen Synaptic comparison without changing its scorer","tier":"lower","risk":"high","depends_on":["LIM-08"],"required_decisions":["D-LIM-COMPUTE","D-LIM-DATA"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"eval/comparisons/LIM-09/**"},{"repository":"LIM","root":".","glob":"tests/regression/lim_09/**"}],"check_ids":["LIM-A-009"]
+    },
+    {
+      "id":"LIM-10","room":"lim","repository":"LIM","title":"Implement quarantined correction capture and approved intake","tier":"lower","risk":"high","depends_on":["LIM-08","X-02"],"required_decisions":["D-LIM-CORRECTIONS"],"owner_role":"lim-worker","checker_role":"security-checker","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"cli/corrections.py"},{"repository":"LIM","root":".","glob":"corrections/quarantine/**"},{"repository":"LIM","root":".","glob":"scripts/validate_corrections.py"},{"repository":"LIM","root":".","glob":"tests/regression/lim_10/**"}],"check_ids":["LIM-A-010"]
+    },
+    {
+      "id":"LIM-11","room":"lim","repository":"LIM","title":"Train AWG adapter and issue a technical ship/no-ship recommendation","tier":"mixed","risk":"high","depends_on":["LIM-09","LIM-10"],"required_decisions":["D-LIM-COMPUTE","D-LIM-DATA","D-LIM-CORRECTIONS"],"owner_role":"lim-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"scripts/train/awg/**"},{"repository":"LIM","root":".","glob":"artifacts/manifests/awg/**"},{"repository":"LIM","root":".","glob":"eval/results/awg/**"},{"repository":"LIM","root":".","glob":"release/LIM-11-recommendation.json"}],"check_ids":["LIM-A-011"]
+    },
+
+    {
+      "id":"BB-01","room":"bildingblocks","repository":"BildingBlocks","title":"Implement strict component-schema intake and truthful schema CLI","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":[],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"schema_registry/loader.py"},{"repository":"BildingBlocks","root":".","glob":"schema_registry/validator.py"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/schema.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_01/**"}],"check_ids":["BB-A-001"]
+    },
+    {
+      "id":"BB-02","room":"bildingblocks","repository":"BildingBlocks","title":"Preserve edge/stream identity and reject invalid topology before construction","tier":"lower","risk":"high","depends_on":["BB-01"],"required_decisions":[],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"solver/engine/graph_loader.py"},{"repository":"BildingBlocks","root":".","glob":"contracts/graph.schema.json"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_02/**"}],"check_ids":["BB-A-002"]
+    },
+    {
+      "id":"BB-03","room":"bildingblocks","repository":"BildingBlocks","title":"Enforce schema/template trust, literal encoding, containment, and integrity","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":["D-BB-SURFACE"],"owner_role":"bildingblocks-worker","checker_role":"security-checker","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"inventor_bridge/ilogic_generator.py"},{"repository":"BildingBlocks","root":".","glob":"inventor_bridge/value_encoder.py"},{"repository":"BildingBlocks","root":".","glob":"inventor_bridge/template_manager.py"},{"repository":"BildingBlocks","root":".","glob":"schema_registry/integrity/**"},{"repository":"BildingBlocks","root":".","glob":"SECURITY.md"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_03/**"}],"check_ids":["BB-A-003"]
+    },
+    {
+      "id":"BB-04","room":"bildingblocks","repository":"BildingBlocks","title":"Build a clean wheel and make unsupported commands truthful","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":["D-BB-SURFACE"],"owner_role":"bildingblocks-worker","checker_role":"independent-checker","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"pyproject.toml"},{"repository":"BildingBlocks","root":".","glob":"MANIFEST.in"},{"repository":"BildingBlocks","root":".","glob":".gitignore"},{"repository":"BildingBlocks","root":".","glob":"cli/main.py"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/status.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_04/**"}],"check_ids":["BB-A-004"]
+    },
+    {
+      "id":"BB-05","room":"bildingblocks","repository":"BildingBlocks","title":"Implement canonical registry lookup, units, result, and configuration plumbing","tier":"lower","risk":"blocker","depends_on":["BB-01","BB-02"],"required_decisions":[],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"schema_registry/loader.py"},{"repository":"BildingBlocks","root":".","glob":"solver/contracts.py"},{"repository":"BildingBlocks","root":".","glob":"solver/result.py"},{"repository":"BildingBlocks","root":".","glob":"solver/units.py"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/solve.py"},{"repository":"BildingBlocks","root":".","glob":"control_panel/src/contracts/solver-result.ts"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_05/**"}],"check_ids":["BB-A-005"]
+    },
+    {
+      "id":"BB-08","room":"bildingblocks","repository":"BildingBlocks","title":"Fix severity, solar timezone, elevation policy, and engineering edges","tier":"lower","risk":"high","depends_on":["BB-05"],"required_decisions":[],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"solver/engine/validators.py"},{"repository":"BildingBlocks","root":".","glob":"solver/engine/solar_position.py"},{"repository":"BildingBlocks","root":".","glob":"solver/engine/junction_solver.py"},{"repository":"BildingBlocks","root":".","glob":"solver/engine/fan_curve.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_08/**"}],"check_ids":["BB-A-008"]
+    },
+    {
+      "id":"BB-12","room":"bildingblocks","repository":"BildingBlocks","title":"Build the exact human-approved component library and reconcile claims","tier":"mixed","risk":"blocker","depends_on":["F-LOCK","BB-01","BB-04"],"required_decisions":["D-BB-SURFACE","D-BB-COMPONENTS"],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"schema_registry/components/**"},{"repository":"BildingBlocks","root":".","glob":"README.md"},{"repository":"BildingBlocks","root":".","glob":"docs/components/**"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_12/**"}],"check_ids":["BB-A-012"]
+    },
+    {
+      "id":"BB-06","room":"bildingblocks","repository":"BildingBlocks","title":"Complete the authoritative acyclic golden vertical slice","tier":"lower","risk":"high","depends_on":["BB-05","BB-08","BB-12"],"required_decisions":["D-BB-COMPONENTS"],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"solver/engine/propagator.py"},{"repository":"BildingBlocks","root":".","glob":"solver/engine/validators.py"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/solve.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_06/**"}],"check_ids":["BB-A-006"]
+    },
+    {
+      "id":"BB-07","room":"bildingblocks","repository":"BildingBlocks","title":"Implement real cyclic solving and honest convergence","tier":"mixed","risk":"high","depends_on":["BB-06"],"required_decisions":["D-BB-COMPONENTS"],"owner_role":"bildingblocks-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"solver/engine/loop_solver.py"},{"repository":"BildingBlocks","root":".","glob":"solver/engine/propagator.py"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/solve.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_07/**"}],"check_ids":["BB-A-007"]
+    },
+    {
+      "id":"BB-09","room":"bildingblocks","repository":"BildingBlocks","title":"Validate intent and honor deterministic per-task model routing","tier":"lower","risk":"high","depends_on":["F-LOCK","R-01"],"required_decisions":["D-BB-SURFACE"],"owner_role":"bildingblocks-worker","checker_role":"security-checker","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"voice/**"},{"repository":"BildingBlocks","root":".","glob":"llm/abstraction/task_router.py"},{"repository":"BildingBlocks","root":".","glob":"llm/providers/**"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_09/**"}],"check_ids":["BB-A-009"]
+    },
+    {
+      "id":"BB-10","room":"bildingblocks","repository":"BildingBlocks","title":"Complete the selected control-panel and local-server lifecycle","tier":"lower","risk":"high","depends_on":["BB-04","BB-05"],"required_decisions":["D-BB-SURFACE"],"owner_role":"bildingblocks-worker","checker_role":"independent-checker","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"control_panel/**"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/serve.py"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_10/**"}],"check_ids":["BB-A-010"]
+    },
+    {
+      "id":"BB-11","room":"bildingblocks","repository":"BildingBlocks","title":"Implement the selected adapters or prove explicit unavailability","tier":"lower","risk":"high","depends_on":["BB-03","BB-04","BB-12"],"required_decisions":["D-BB-SURFACE"],"owner_role":"bildingblocks-worker","checker_role":"security-checker","merge_gate":true,
+      "write_scopes":[{"repository":"BildingBlocks","root":".","glob":"blender_addon/**"},{"repository":"BildingBlocks","root":".","glob":"inventor_bridge/**"},{"repository":"BildingBlocks","root":".","glob":"cli/commands/export.py"},{"repository":"BildingBlocks","root":".","glob":"README.md"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/bb_11/**"}],"check_ids":["BB-A-011"]
+    },
+
+    {
+      "id":"X-01","room":"bridge","repository":"multi","title":"Implement the versioned side-effect-free advisory bridge","tier":"lower","risk":"blocker","depends_on":["F-LOCK","LIM-02","LIM-03","BB-05","BB-09","BB-12"],"required_decisions":[],"owner_role":"bridge-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"LIM","root":".","glob":"bridge/**"},{"repository":"LIM","root":".","glob":"tests/regression/x_01/**"},{"repository":"BildingBlocks","root":".","glob":"bridge/**"},{"repository":"BildingBlocks","root":".","glob":"tests/regression/x_01/**"},{"repository":"workroom","root":"integration","glob":"bridge/**"}],"check_ids":["X-A-001"]
+    },
+    {
+      "id":"X-02","room":"bridge","repository":"workroom","title":"Implement the deterministic offline cross-project runner","tier":"lower","risk":"high","depends_on":["X-01","BB-06","BB-10"],"required_decisions":[],"owner_role":"bridge-worker","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"workroom","root":"integration","glob":"runner/**"},{"repository":"workroom","root":"integration","glob":"tests/regression/x_02/**"}],"check_ids":["X-A-002"]
+    },
+    {
+      "id":"REL-01","room":"program","repository":"workroom","title":"Run clean-clone terminal, security, provenance, documentation, and harvest gates","tier":"mixed","risk":"blocker","depends_on":["R-01","LIM-11","BB-07","BB-08","BB-10","BB-11","BB-12","X-02"],"required_decisions":[],"owner_role":"harvester","checker_role":"frontier-judge","merge_gate":true,
+      "write_scopes":[{"repository":"workroom","root":"release","glob":"REL-01-recommendation.md"}],"check_ids":["REL-A-001"]
+    },
+    {
+      "id":"PUB-01","room":"program","repository":"external","title":"Push one exact human-authorized workroom commit","tier":"human","risk":"blocker","depends_on":["REL-01"],"required_decisions":["D-PUBLISH"],"owner_role":"publisher","checker_role":"human-owner","merge_gate":false,
+      "write_scopes":[{"repository":"workroom","root":"release","glob":"PUB-01-publication-receipt.json"}],"external_effects":["git_push_exact_authorized_commit"],"check_ids":["PUB-A-001"]
+    }
+  ]
+}

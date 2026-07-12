@@ -1,0 +1,221 @@
+{
+  "schema_version": "frontier/r00-normalized-candidate-v1",
+  "register": {
+    "path": "04_INPUTS/review-findings.json",
+    "declared_digest": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+    "actual_digest": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+    "ids": [
+      "LIM-REV-01", "LIM-REV-02", "LIM-REV-03", "LIM-REV-04",
+      "LIM-REV-05", "LIM-REV-06", "LIM-REV-07", "LIM-REV-08",
+      "LIM-REV-09", "LIM-REV-10", "LIM-REV-11", "LIM-REV-12",
+      "BB-REV-01", "BB-REV-02", "BB-REV-03", "BB-REV-04",
+      "BB-REV-05", "BB-REV-06", "BB-REV-07", "BB-REV-08",
+      "BB-REV-09", "BB-REV-10", "BB-REV-11", "BB-REV-12",
+      "BB-REV-13", "BB-REV-14",
+      "X-REV-01", "X-REV-02", "X-REV-03", "X-REV-04", "X-REV-05"
+    ]
+  },
+  "publication": {
+    "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+    "branch": "agent/bildingblocks-lim-workroom",
+    "base_commit": "584c8287c53cac6c0663d08e2be9f5f3d0d449b9",
+    "base_tree": "b8919c8b543aa3eead3565819cef96fb86c35bf5"
+  },
+  "source_lock": {
+    "frontier_run": {
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "branch": "main",
+      "reviewed_sha": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68"
+    },
+    "lim": {
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "reviewed_sha": "OPEN",
+      "observed_head_sha": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "revalidation_candidate_sha": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "revalidation_state": "EVIDENCE_COLLECTED_NOT_JUDGED",
+      "revalidation_evidence": "04_INPUTS/revalidation/R-00-lim.json"
+    },
+    "bildingblocks": {
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "reviewed_sha": "OPEN",
+      "observed_head_sha": "03cff2806c4f440e118b94291ebd32251860c651",
+      "revalidation_candidate_sha": "03cff2806c4f440e118b94291ebd32251860c651",
+      "revalidation_state": "EVIDENCE_COLLECTED_NOT_JUDGED",
+      "revalidation_evidence": "04_INPUTS/revalidation/R-00-bildingblocks.json"
+    }
+  },
+  "source_facts": {
+    "frontier_run": {
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "branch": "main",
+      "commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "tree": "835a40eee7ca24b0d358fc5eda5833d4573f256d",
+      "origin_branch_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "clean": true,
+      "role": "immutable_governance"
+    },
+    "lim": {
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "tree": "d0f5434ea85fcb597c60d8801251b9e62e534250",
+      "origin_branch_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "clean": true,
+      "role": "revalidation_candidate"
+    },
+    "bildingblocks": {
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "tree": "95c197f024643d863637f9ff2e8d9b94165b95fd",
+      "origin_branch_commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "clean": true,
+      "role": "revalidation_candidate"
+    }
+  },
+  "projects": {
+    "lim": {
+      "source_commits": {"lim": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72"},
+      "source_trees": {"lim": "d0f5434ea85fcb597c60d8801251b9e62e534250"},
+      "register_digest": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+      "summary": {"CONFIRMED": 12, "CHANGED": 0, "RESOLVED": 0},
+      "findings": [
+        {"id": "LIM-REV-01", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-02", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-03", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-04", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-05", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-06", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-07", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-08", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-09", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-10", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-11", "disposition": "CONFIRMED"},
+        {"id": "LIM-REV-12", "disposition": "CONFIRMED"}
+      ],
+      "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+    },
+    "bildingblocks": {
+      "source_commits": {"bildingblocks": "03cff2806c4f440e118b94291ebd32251860c651"},
+      "source_trees": {"bildingblocks": "95c197f024643d863637f9ff2e8d9b94165b95fd"},
+      "register_digest": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+      "summary": {"CONFIRMED": 9, "CHANGED": 4, "RESOLVED": 1},
+      "findings": [
+        {"id": "BB-REV-01", "disposition": "CHANGED"},
+        {"id": "BB-REV-02", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-03", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-04", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-05", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-06", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-07", "disposition": "CHANGED"},
+        {"id": "BB-REV-08", "disposition": "CHANGED"},
+        {"id": "BB-REV-09", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-10", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-11", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-12", "disposition": "CONFIRMED"},
+        {"id": "BB-REV-13", "disposition": "CHANGED"},
+        {"id": "BB-REV-14", "disposition": "RESOLVED"}
+      ],
+      "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+    },
+    "cross-project": {
+      "source_commits": {
+        "lim": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+        "bildingblocks": "03cff2806c4f440e118b94291ebd32251860c651"
+      },
+      "source_trees": {},
+      "register_digest": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+      "summary": {"CONFIRMED": 5, "CHANGED": 0, "RESOLVED": 0},
+      "findings": [
+        {"id": "X-REV-01", "disposition": "CONFIRMED"},
+        {"id": "X-REV-02", "disposition": "CONFIRMED"},
+        {"id": "X-REV-03", "disposition": "CONFIRMED"},
+        {"id": "X-REV-04", "disposition": "CONFIRMED"},
+        {"id": "X-REV-05", "disposition": "CONFIRMED"}
+      ],
+      "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+    }
+  },
+  "logs": {
+    "source_identity": {
+      "path": "04_INPUTS/revalidation/logs/source-identity.txt",
+      "declared_digest": "be28f815882b6a640a84a667048727cc50c9e7e848412ef8cb0aa0032a951533",
+      "actual_digest": "be28f815882b6a640a84a667048727cc50c9e7e848412ef8cb0aa0032a951533"
+    },
+    "lim_baseline": {
+      "path": "04_INPUTS/revalidation/logs/lim-baseline.txt",
+      "declared_digest": "cda02ae2c7af8d96fdcb485b76e387d3ae3a7c45acfa53c6b7a270bd0d21d9c2",
+      "actual_digest": "cda02ae2c7af8d96fdcb485b76e387d3ae3a7c45acfa53c6b7a270bd0d21d9c2"
+    },
+    "bildingblocks_baseline": {
+      "path": "04_INPUTS/revalidation/logs/bildingblocks-baseline.txt",
+      "declared_digest": "8cc367860d3cfff6d8ae32e21ecf77a2616b210bd50c2fef8f9b8b34f44dc30d",
+      "actual_digest": "8cc367860d3cfff6d8ae32e21ecf77a2616b210bd50c2fef8f9b8b34f44dc30d"
+    },
+    "r00_gates": {
+      "path": "04_INPUTS/revalidation/logs/r00-gates.txt",
+      "declared_digest": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d",
+      "actual_digest": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d"
+    }
+  },
+  "result": {
+    "status": "PARTIAL",
+    "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED",
+    "finding_summary": {"total": 31, "CONFIRMED": 26, "CHANGED": 4, "RESOLVED": 1},
+    "source_candidates": {
+      "lim": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "bildingblocks": "03cff2806c4f440e118b94291ebd32251860c651"
+    },
+    "reviewed_source_pins_promoted": false,
+    "worker_release": "BLOCKED",
+    "acceptance_check": {
+      "id": "R-A-001",
+      "status": "BOOTSTRAP_EXECUTABLE_JUDGMENT_REQUIRED",
+      "runner_adapter": "frontier/runners/r00_source_identity.py"
+    },
+    "review": {
+      "required_role": "frontier-judge",
+      "required_model_relation": "different_family_from_architect",
+      "status": "BLOCKED_UNAVAILABLE_DIFFERENT_MODEL_FAMILY",
+      "verdict": "NOT_ISSUED"
+    },
+    "gate_evidence": {
+      "path": "04_INPUTS/revalidation/logs/r00-gates.txt",
+      "sha256": "5601440db02c491669470a532b85336d251aa4e19d97f1d058b9ceb15635893d"
+    }
+  },
+  "formal_review": {
+    "required_role": "frontier-judge",
+    "required_model_relation": "different_family_from_architect",
+    "status": "BLOCKED_UNAVAILABLE_DIFFERENT_MODEL_FAMILY",
+    "verdict": "NOT_ISSUED"
+  },
+  "live": {
+    "frontier_run": {
+      "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+      "branch": "main",
+      "commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "tree": "835a40eee7ca24b0d358fc5eda5833d4573f256d",
+      "origin_branch_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+      "clean": true
+    },
+    "lim": {
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "tree": "d0f5434ea85fcb597c60d8801251b9e62e534250",
+      "origin_branch_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "clean": true
+    },
+    "bildingblocks": {
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "tree": "95c197f024643d863637f9ff2e8d9b94165b95fd",
+      "origin_branch_commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "clean": true
+    }
+  }
+}

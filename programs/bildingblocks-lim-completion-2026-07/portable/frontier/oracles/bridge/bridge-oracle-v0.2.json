@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "0.2",
+  "canonicalization": "RFC8785",
+  "digest_algorithm": "sha256",
+  "execution_profile": {
+    "network": "disabled",
+    "credentials": "absent",
+    "source_mount": "read_only",
+    "temporary_directory": "fresh_and_discarded",
+    "repeat_count": 2,
+    "required_observations": [
+      "canonical_output_bytes",
+      "graph_before_sha256",
+      "graph_after_sha256",
+      "accessible_file_manifest_before",
+      "accessible_file_manifest_after",
+      "process_event_count",
+      "queue_event_count"
+    ]
+  },
+  "cases": [
+    {"id":"BR-P-001","kind":"positive","claim":"resolved recommendation remains pending and side-effect-free","expected":"advisory_record"},
+    {"id":"BR-P-002","kind":"positive","claim":"neutral pending compliance check remains non-authoritative","expected":"advisory_record"},
+    {"id":"BR-N-001","kind":"negative","mutation":"malformed LIM output","code":"BRIDGE_INVALID_LIM_OUTPUT","pointer":"/"},
+    {"id":"BR-N-002","kind":"negative","mutation":"self-asserted trusted evidence","code":"BRIDGE_UNTRUSTED_EVIDENCE","pointer":"/trusted_evidence"},
+    {"id":"BR-N-003","kind":"negative","mutation":"excluded component recommendation","code":"BRIDGE_EXCLUDED_COMPONENT","pointer":"/recommendations/0"},
+    {"id":"BR-N-004","kind":"negative","mutation":"unknown registry component","code":"BRIDGE_UNKNOWN_COMPONENT","pointer":"/recommendations/0/candidate_component_ids/0"},
+    {"id":"BR-N-005","kind":"negative","mutation":"unit mismatch","code":"BRIDGE_UNIT_MISMATCH","pointer":"/recommendations/0/port_bindings/0/unit"},
+    {"id":"BR-N-006","kind":"negative","mutation":"registry digest drift","code":"BRIDGE_STALE_REGISTRY","pointer":"/registry_sha256"},
+    {"id":"BR-N-007","kind":"negative","mutation":"graph digest drift","code":"BRIDGE_STALE_GRAPH","pointer":"/graph_sha256"},
+    {"id":"BR-N-008","kind":"negative","mutation":"replayed nonce","code":"BRIDGE_REPLAY","pointer":"/nonce"},
+    {"id":"BR-N-009","kind":"negative","mutation":"cross-project substitution","code":"BRIDGE_CONTEXT_MISMATCH","pointer":"/request_id"},
+    {"id":"BR-N-010","kind":"negative","mutation":"contract version downgrade","code":"BRIDGE_VERSION_DOWNGRADE","pointer":"/bridge_version"},
+    {"id":"BR-N-011","kind":"negative","mutation":"non-converged solver promoted","code":"BRIDGE_SOLVER_NOT_ACCEPTED","pointer":"/solver_status"},
+    {"id":"BR-N-012","kind":"negative","mutation":"filesystem side effect outside fresh temp","code":"BRIDGE_SIDE_EFFECT","pointer":""},
+    {"id":"BR-N-013","kind":"negative","mutation":"queue or process side effect","code":"BRIDGE_SIDE_EFFECT","pointer":""}
+  ]
+}

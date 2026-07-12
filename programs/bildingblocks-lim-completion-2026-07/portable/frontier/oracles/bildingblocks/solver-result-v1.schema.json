@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bildingblocks.local/contracts/solver-result-v1.schema.json",
+  "title": "BildingBlocks solver result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "system_id",
+    "input_sha256",
+    "registry_sha256",
+    "status",
+    "solver_mode",
+    "iterations",
+    "residual",
+    "warnings",
+    "errors",
+    "instances",
+    "connections",
+    "system_severity"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "system_id": {"oneOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+    "input_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+    "registry_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+    "status": {
+      "enum": ["invalid", "unsupported", "converged", "non_converged", "failed"]
+    },
+    "solver_mode": {"enum": ["none", "acyclic", "cyclic"]},
+    "iterations": {"type": "integer", "minimum": 0},
+    "residual": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["norm", "update", "tolerance", "conservation"],
+          "properties": {
+            "norm": {"const": "scaled_linf"},
+            "update": {"$ref": "#/$defs/finiteNumber"},
+            "tolerance": {"$ref": "#/$defs/positiveFiniteNumber"},
+            "conservation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["quantity", "value", "tolerance", "unit"],
+                "properties": {
+                  "quantity": {"$ref": "#/$defs/id"},
+                  "value": {"$ref": "#/$defs/finiteNumber"},
+                  "tolerance": {"$ref": "#/$defs/positiveFiniteNumber"},
+                  "unit": {"$ref": "#/$defs/unit"}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "warnings": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}},
+    "errors": {"type": "array", "items": {"$ref": "#/$defs/diagnostic"}},
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instance_id", "component_id", "component_version", "severity", "streams", "derived"],
+        "properties": {
+          "instance_id": {"$ref": "#/$defs/id"},
+          "component_id": {"$ref": "#/$defs/id"},
+          "component_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+          "severity": {"$ref": "#/$defs/severity"},
+          "streams": {"type": "array", "items": {"$ref": "#/$defs/stream"}},
+          "derived": {"type": "array", "items": {"$ref": "#/$defs/variable"}}
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["connection_id", "from_instance", "from_port", "from_stream", "to_instance", "to_port", "to_stream", "medium", "stream"],
+        "properties": {
+          "connection_id": {"$ref": "#/$defs/id"},
+          "from_instance": {"$ref": "#/$defs/id"},
+          "from_port": {"$ref": "#/$defs/id"},
+          "from_stream": {"$ref": "#/$defs/id"},
+          "to_instance": {"$ref": "#/$defs/id"},
+          "to_port": {"$ref": "#/$defs/id"},
+          "to_stream": {"$ref": "#/$defs/id"},
+          "medium": {"$ref": "#/$defs/id"},
+          "stream": {"$ref": "#/$defs/stream"}
+        }
+      }
+    },
+    "system_severity": {"$ref": "#/$defs/severity"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "finiteNumber": {"type": "number", "format": "finite-number"},
+    "positiveFiniteNumber": {"type": "number", "format": "finite-number", "exclusiveMinimum": 0},
+    "unit": {
+      "enum": ["1", "%", "mm", "m", "m2", "L/s", "m3/s", "kg/s", "Pa", "kPa", "m/s", "kg/m3", "Pa*s", "K", "degC", "W", "kW", "J/kg", "kJ/kg", "kg/kg", "g/kg", "deg", "s"]
+    },
+    "severity": {"enum": ["undefined", "partial", "pass", "warning", "fail"]},
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value", "unit"],
+      "properties": {
+        "name": {"$ref": "#/$defs/id"},
+        "value": {"$ref": "#/$defs/finiteNumber"},
+        "unit": {"$ref": "#/$defs/unit"}
+      }
+    },
+    "stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stream_id", "variables"],
+      "properties": {
+        "stream_id": {"$ref": "#/$defs/id"},
+        "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}}
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "path", "message"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[EW]_[A-Z0-9_]+$"},
+        "path": {"type": "string", "pattern": "^/"},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "converged"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "system_id": {"$ref": "#/$defs/id"},
+          "input_sha256": {"$ref": "#/$defs/sha256"},
+          "registry_sha256": {"$ref": "#/$defs/sha256"},
+          "solver_mode": {"enum": ["acyclic", "cyclic"]},
+          "residual": {"type": "object"},
+          "errors": {"maxItems": 0}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "invalid"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "solver_mode": {"const": "none"},
+          "iterations": {"const": 0},
+          "residual": {"type": "null"},
+          "instances": {"maxItems": 0},
+          "connections": {"maxItems": 0},
+          "errors": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "unsupported"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "system_id": {"$ref": "#/$defs/id"},
+          "input_sha256": {"$ref": "#/$defs/sha256"},
+          "registry_sha256": {"$ref": "#/$defs/sha256"},
+          "solver_mode": {"const": "none"},
+          "iterations": {"const": 0},
+          "residual": {"type": "null"},
+          "instances": {"maxItems": 0},
+          "connections": {"maxItems": 0},
+          "errors": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "non_converged"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "system_id": {"$ref": "#/$defs/id"},
+          "input_sha256": {"$ref": "#/$defs/sha256"},
+          "registry_sha256": {"$ref": "#/$defs/sha256"},
+          "solver_mode": {"const": "cyclic"},
+          "iterations": {"type": "integer", "minimum": 1},
+          "residual": {"type": "object"},
+          "errors": {"minItems": 1}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "failed"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "system_id": {"$ref": "#/$defs/id"},
+          "input_sha256": {"$ref": "#/$defs/sha256"},
+          "registry_sha256": {"$ref": "#/$defs/sha256"},
+          "solver_mode": {"enum": ["acyclic", "cyclic"]},
+          "errors": {"minItems": 1}
+        }
+      }
+    }
+  ]
+}

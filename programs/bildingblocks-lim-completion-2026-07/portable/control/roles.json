@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "protected": true,
+  "roles": [
+    {"id":"human-owner","may":["approve_product_scope","approve_compute","approve_data_rights","approve_license","authorize_publication","authorize_merge","authorize_release","authorize_deployment","authorize_generated_code_execution"],"qualification":"human_identity_required"},
+    {"id":"router","may":["evaluate_readiness","issue_packet","claim_repository_lock"],"qualification":"router_suite"},
+    {"id":"frontier-architect","may":["author_frontier_contract","revalidate_canonical_sources","pin_reviewed_source_shas"],"qualification":"frontier_architecture_suite"},
+    {"id":"frontier-judge","may":["review_frontier_contract","judge_source_revalidation","check_blocker_package"],"qualification":"frontier_adversarial_suite"},
+    {"id":"independent-checker","may":["check_nonsecurity_package"],"qualification":"checker_suite"},
+    {"id":"security-checker","may":["check_security_package"],"qualification":"security_adversarial_suite"},
+    {"id":"lim-worker","may":["implement_lim_package"],"qualification":"lim_lane_suite"},
+    {"id":"bildingblocks-worker","may":["implement_bildingblocks_package"],"qualification":"bildingblocks_lane_suite"},
+    {"id":"bridge-worker","may":["implement_bridge_package"],"qualification":"bridge_lane_suite"},
+    {"id":"harvester","may":["assemble_release_evidence","issue_release_recommendation"],"qualification":"harvest_suite"},
+    {"id":"publisher","may":["push_human_authorized_commit"],"qualification":"publication_suite"}
+  ],
+  "separation_rules": [
+    "checker_actor_id_must_differ_from_worker_actor_id",
+    "checker_model_family_must_differ_from_worker_model_family_for_blocker_or_high_risk",
+    "frontier_judge_must_not_author_reviewed_contract_digest",
+    "publisher_must_not_expand_human_authorization"
+  ]
+}

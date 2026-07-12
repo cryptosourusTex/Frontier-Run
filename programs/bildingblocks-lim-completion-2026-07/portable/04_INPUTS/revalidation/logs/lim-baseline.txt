@@ -1,0 +1,29 @@
+R-00 LIM baseline
+source: 3a0860e847eb9fd3f780ffae1533ef1f2aba8d72
+
+Command:
+  UV_CACHE_DIR="${TMPDIR:-/tmp}/uv-cache-r00" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. uv run --no-project --with pytest --with jsonschema python -m pytest -q -p no:cacheprovider
+
+Output:
+  ........................................................................ [ 92%]
+  ......                                                                   [100%]
+  78 passed in 0.59s
+
+Exit: 0
+
+Command:
+  UV_CACHE_DIR="${TMPDIR:-/tmp}/uv-cache-r00" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. uv run --no-project --with jsonschema python scripts/validate_corpus.py
+
+Output:
+  corpus: 30/30 pairs valid
+
+Exit: 0
+
+Reproducibility probe:
+  python3 -B -c "import jsonschema"
+
+Output:
+  ModuleNotFoundError: No module named 'jsonschema'
+
+Exit: nonzero. The isolated dependency declaration above was required because the
+repository does not contain a package/dependency lock or ready local environment.

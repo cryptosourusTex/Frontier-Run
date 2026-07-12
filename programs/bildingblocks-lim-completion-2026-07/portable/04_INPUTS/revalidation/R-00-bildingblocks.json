@@ -1,0 +1,110 @@
+{
+  "schema_version": "bildingblocks-lim/r00-finding-revalidation-v1",
+  "package_id": "R-00",
+  "evidence_kind": "source_revalidation_candidate",
+  "project": "bildingblocks",
+  "source_commit": "03cff2806c4f440e118b94291ebd32251860c651",
+  "source_tree": "95c197f024643d863637f9ff2e8d9b94165b95fd",
+  "finding_register_sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+  "baseline": {
+    "tests": "407 passed",
+    "frontend_gate": "NOT_RERUN",
+    "blender_gate": "NOT_RERUN",
+    "log_path": "04_INPUTS/revalidation/logs/bildingblocks-baseline.txt",
+    "log_sha256": "8cc367860d3cfff6d8ae32e21ecf77a2616b210bd50c2fef8f9b8b34f44dc30d"
+  },
+  "summary": {
+    "CONFIRMED": 9,
+    "CHANGED": 4,
+    "RESOLVED": 1
+  },
+  "findings": [
+    {
+      "id": "BB-REV-01",
+      "disposition": "CHANGED",
+      "current_refs": ["cli/commands/serve.py:60-78", "control_panel/src/main.tsx:1-19", "blender_addon/__init__.py:28-48", "cli/commands/export.py:20-39", "tests/blender/s8_gate.py:46-55", "tests/blender/s8_gate.py:93-99"],
+      "evidence": "Blender registration is implemented and gated, and the panel boots a static demo; serve still only prints manual instructions, live panel wiring is absent, and export remains a work-in-progress printer.",
+      "uncertainty": "The committed Blender gate was not rerun on this host."
+    },
+    {
+      "id": "BB-REV-02",
+      "disposition": "CONFIRMED",
+      "current_refs": ["solver/engine/loop_solver.py:140-186", "solver/engine/loop_solver.py:298-307", "solver/engine/loop_solver.py:349-362", "cli/commands/solve.py:93-103", "tests/solver_reference/runner.py:165-206", "tests/solver_reference/cases.yaml:112-118"],
+      "evidence": "The loop node remains pass-through, zero-to-nonzero changes are ignored, non-convergence only warns, and the CLI unconditionally reports completion."
+    },
+    {
+      "id": "BB-REV-03",
+      "disposition": "CONFIRMED",
+      "current_refs": ["solver/engine/propagator.py:48", "solver/engine/propagator.py:193-214", "visual_state.py:44-63"],
+      "evidence": "The propagator returns warning above 15 before its above-20 failure branch; a correct separate classifier is not used there."
+    },
+    {
+      "id": "BB-REV-04",
+      "disposition": "CONFIRMED",
+      "current_refs": ["cli/commands/schema.py:71-114", "schema_registry/validator.py:101-122", "schema_registry/validator.py:184-236", "cli/commands/validate.py:159-192"],
+      "evidence": "The schema subcommand still checks only required files and YAML parsing and does not exit nonzero after errors; a separate top-level validator is safer but does not repair this command."
+    },
+    {
+      "id": "BB-REV-05",
+      "disposition": "CONFIRMED",
+      "current_refs": ["inventor_bridge/ilogic_generator.py:18-54", "tests/unit/test_inventor_golden.py:31-59"],
+      "evidence": "Schema identifiers and parameter values are interpolated directly into VB.NET without identifier validation, quoting, escaping, or type enforcement; tests are benign only."
+    },
+    {
+      "id": "BB-REV-06",
+      "disposition": "CONFIRMED",
+      "current_refs": ["solver/engine/graph_loader.py:38-65", "cli/commands/validate.py:102-127", "cli/commands/solve.py:87-101"],
+      "evidence": "DiGraph overwrites duplicate IDs/parallel edges and creates phantom endpoints; solve bypasses the safer top-level validator."
+    },
+    {
+      "id": "BB-REV-07",
+      "disposition": "CHANGED",
+      "current_refs": ["solver/engine/propagator.py:87-156", "schema_registry/components/hvac/ductwork/hvac_duct_rectangular/control_interface.yaml:43-57", "control_panel/src/solverBinding.ts:45-50", "control_panel/src/solverBinding.ts:79-95", "control_panel/src/solverBinding.test.tsx:34-72"],
+      "evidence": "Solver output remains flat and contradicts nested component paths, but the rewritten panel now consumes flat solver fields directly."
+    },
+    {
+      "id": "BB-REV-08",
+      "disposition": "CHANGED",
+      "current_refs": ["voice/intake.py:17-47", "voice/pipeline.py:68-98", "voice/intent_router.py:74-79", "voice/intent_router.py:96-160", "tests/unit/test_voice_intent_routing.py:33-78"],
+      "evidence": "Legacy parse_intent remains unvalidated, while the newer tested process_utterance path uses Draft 2020-12 validation and fail-closed routing; no current caller of the legacy API was found."
+    },
+    {
+      "id": "BB-REV-09",
+      "disposition": "CONFIRMED",
+      "current_refs": ["SECURITY.md:13-21", "schema_registry/meta/meta_schema_spec.yaml:328-350", "schema_registry/meta/json_schema/versioning.schema.json:24-38"],
+      "evidence": "Documentation advertises schema signing, but only an optional checksum object exists and no signature/checksum verification implementation was found."
+    },
+    {
+      "id": "BB-REV-10",
+      "disposition": "CONFIRMED",
+      "current_refs": ["tests/unit/test_security_controls.py:19-26", "llm/config/llm_config.yaml:14-23"],
+      "evidence": "One test accepts any api_key key, and another assertion is tautological because any anthropic- string contains anthropic."
+    },
+    {
+      "id": "BB-REV-11",
+      "disposition": "CONFIRMED",
+      "current_refs": ["solver/engine/solar_position.py:182-216", "solver/engine/solar_position.py:223-263", "solver/engine/solar_position.py:302-315", "tests/unit/test_solar_position.py:13-46"],
+      "evidence": "Aware non-UTC datetimes are not normalized before UTC-based calculations, elevation_m is unused, and tests cover only UTC without elevation comparisons."
+    },
+    {
+      "id": "BB-REV-12",
+      "disposition": "CONFIRMED",
+      "current_refs": ["pyproject.toml:47-56", "solver/blender_bridge/visual_state_mapper.py:18-32", "README.md:48-62"],
+      "evidence": "Package discovery omits several advertised modules and runtime YAML consumed by an included solver mapper.",
+      "uncertainty": "No wheel was built during this strictly read-only slice; the declarative omissions are explicit."
+    },
+    {
+      "id": "BB-REV-13",
+      "disposition": "CHANGED",
+      "current_refs": ["tests/unit/test_component_library.py:102-124", "tests/unit/test_cli_smoke.py:56-159", "tests/solver_reference/runner.py:165-206", "tests/solver_reference/runner.py:247-264", "tests/unit/test_voice_intent_routing.py:33-78", "control_panel/src/solverBinding.test.tsx:34-72", "tests/solver_reference/cases.yaml:112-118"],
+      "evidence": "Substantial Python, integration, reference, voice, and panel test paths now exist and 407 Python tests execute; the cited HVAC loop fixture is still not selected, and frontend tests were not rerun here."
+    },
+    {
+      "id": "BB-REV-14",
+      "disposition": "RESOLVED",
+      "current_refs": ["tests/unit/test_component_library.py:54-82", "docs/specs/S2-component-library.md:16-23", "README.md:20-29"],
+      "evidence": "The repository now contains and gates 16 components across all six advertised domains, with 12 YAML files per component; those tests passed in the 407-test baseline."
+    }
+  ],
+  "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+}

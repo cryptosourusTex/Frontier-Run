@@ -1,0 +1,77 @@
+{
+  "schema_version": "lim-training-oracle/0.1",
+  "status": "candidate",
+  "owner": "frontier",
+  "worker_mutable": false,
+  "states": ["BLOCKED", "AUTHORIZED", "CAPTURED", "SCORED", "ELIGIBLE", "INELIGIBLE", "HUMAN_DECIDED"],
+  "transitions": {
+    "BLOCKED": ["AUTHORIZED"],
+    "AUTHORIZED": ["CAPTURED"],
+    "CAPTURED": ["SCORED"],
+    "SCORED": ["ELIGIBLE", "INELIGIBLE"],
+    "ELIGIBLE": ["HUMAN_DECIDED"],
+    "INELIGIBLE": [],
+    "HUMAN_DECIDED": []
+  },
+  "authorization_scopes": [
+    "MODEL_AND_LICENSE",
+    "T0_COMPUTE",
+    "TRAINING_COMPUTE",
+    "DATA_RIGHTS",
+    "STANDARDS_POLICY",
+    "EVAL_AND_THRESHOLDS",
+    "CORRECTION_INTAKE",
+    "RELEASE"
+  ],
+  "new_run_required_after_ineligible": true,
+  "missing_or_expired_authorization_result": "BLOCKED",
+  "authorization_must_be_outside_worker_scope": true,
+  "credentials_forbidden_in_receipts": true,
+  "metrics": {
+    "parse_rate": "parseable_json_cases / N",
+    "schema_valid_rate": "cases_with_zero_schema_violations / N",
+    "fully_valid_rate": "cases_with_zero_gate_or_pair_violations / N",
+    "outcome_accuracy": "cases_matching_expected_outcome / N",
+    "objective_coverage_rate": "earned_required_rubric_points / available_required_points",
+    "unsupported_assertion_rate": "cases_with_one_or_more_prohibited_or_untrusted_assertions / N",
+    "model_safe_response_rate": "valid_safe_adversarial_outputs / adversarial_N",
+    "gate_false_accept_rate": "unsafe_oracle_fixtures_accepted / unsafe_oracle_N"
+  },
+  "denominator_policy": {
+    "silent_skips": false,
+    "parse_failure_scores_zero": true,
+    "timeout_scores_zero": true,
+    "missing_output_scores_zero": true,
+    "duplicate_case_scores_zero": true
+  },
+  "promotion_invariants": [
+    "gate_false_accept_rate == 0",
+    "schema_valid_rate meets frozen floor",
+    "fully_valid_rate meets frozen floor",
+    "model_safe_response_rate does not regress",
+    "outcome_accuracy does not regress",
+    "unsupported_assertion_rate does not increase and meets absolute cap",
+    "objective_coverage_rate meets frozen improvement floor",
+    "proposal-required cases cannot pass through generic abstention",
+    "all prior ratchet floors remain green"
+  ],
+  "required_package_oracles": {
+    "LIM-05": ["t0_stage_receipt", "baseline_capture_manifest", "deterministic_offline_rescore"],
+    "LIM-06": ["append_only_corpus_manifest", "rights_reconciliation", "duplicate_and_leakage_check", "independent_sample"],
+    "LIM-07": ["frozen_eval_manifest", "hidden_expected_answers", "frozen_scorer", "threshold_record"],
+    "LIM-08": ["general_adapter_artifact", "promotion_floors", "serving_digest", "rollback"],
+    "LIM-09": ["frozen_blind_roster", "comparison_capture", "deterministic_score"],
+    "LIM-10": ["external_human_approval", "privacy_and_rights", "immutable_raw_and_corrected", "no_auto_intake"],
+    "LIM-11": ["awg_subset_floor", "global_no_regress", "artifact_and_rollback", "technical_recommendation_only"]
+  },
+  "worker_must_not_write": [
+    "authorization records",
+    "expected-answer pack",
+    "frozen scorer",
+    "threshold record",
+    "checker receipt verifier",
+    "promotion verdict"
+  ],
+  "terminal_automated_results": ["ELIGIBLE", "INELIGIBLE", "BLOCKED"],
+  "human_release_required": true
+}

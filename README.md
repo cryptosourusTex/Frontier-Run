@@ -76,6 +76,19 @@ python -m frontier_run validate /path/to/project/room --close
 The validator uses only the Python standard library. See `ROOM_CONTRACT.md` for
 the project contract and `PORTFOLIO_RUN.md` for multi-project traversal.
 
+## Portable program packets
+
+The `programs/` directory may contain versioned planning and verification
+packets for multi-project work. These packets are non-authoritative inputs; they
+are not live Frontier Run rooms and must not be passed to
+`python -m frontier_run validate` as though they were.
+
+Create canonical rooms with `python -m frontier_run init-room`, create an
+external portfolio with `python -m frontier_run init-run`, and keep their mutable
+state and host-bound absolute paths outside this governance repository. A
+portable packet may add a stricter, project-specific release gate, but it never
+replaces the native room validator.
+
 ## Scope
 
 Frontier Run can manage any project regime. It does not define the project's

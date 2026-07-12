@@ -1,0 +1,127 @@
+{
+  "format": "frontier-run/non-authoritative-program-blueprint-v1",
+  "program_id": "bildingblocks-lim-completion-2026-07",
+  "status": "r00_frontier_prerequisites_hardened_content_bound_judgment_required",
+  "authoritative_room_state_published": false,
+  "governance": {
+    "repository": "https://github.com/cryptosourusTex/Frontier-Run",
+    "branch": "main",
+    "commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68"
+  },
+  "sources": [
+    {
+      "project_id": "lim",
+      "repository": "https://github.com/cryptosourusTex/LIM",
+      "branch": "main",
+      "observed_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+      "reviewed_commit": null,
+      "freshness": "evidence_collected_not_judged",
+      "revalidation_evidence": "portable/04_INPUTS/revalidation/R-00-lim.json",
+      "finding_summary": {
+        "confirmed": 12,
+        "changed": 0,
+        "resolved": 0
+      }
+    },
+    {
+      "project_id": "bildingblocks",
+      "repository": "https://github.com/cryptosourusTex/BildingBlocks",
+      "branch": "main",
+      "observed_commit": "03cff2806c4f440e118b94291ebd32251860c651",
+      "reviewed_commit": null,
+      "freshness": "evidence_collected_not_judged",
+      "revalidation_evidence": "portable/04_INPUTS/revalidation/R-00-bildingblocks.json",
+      "finding_summary": {
+        "confirmed": 9,
+        "changed": 4,
+        "resolved": 1
+      }
+    }
+  ],
+  "portable_packet": {
+    "path": "programs/bildingblocks-lim-completion-2026-07/portable",
+    "role": "planning_and_project_specific_verification_input",
+    "archive_name": "bildingblocks-lim-completion-2026-07-v6-r00-partial.zip",
+    "archive_sha256": "91e907b034fc0f6f0ddd5506adbf0f22cb8defe081b7120e3d3bc032661f3841",
+    "legacy_planning_rooms": 5,
+    "logical_packages": 37,
+    "repository_local_slices": 39,
+    "multi_repository_expansions": {
+      "R-01": [
+        "lim",
+        "bildingblocks"
+      ],
+      "X-01": [
+        "lim",
+        "bildingblocks"
+      ]
+    }
+  },
+  "native_runtime": {
+    "location": "external_host_local_state",
+    "portfolio": {
+      "run_id": "bildingblocks-lim-completion-2026-07",
+      "published": false
+    },
+    "rooms": [
+      {
+        "project_id": "control",
+        "sprint_id": "2026-07-r00-source-revalidation-control",
+        "branch": "frontier/program-r00-revalidation",
+        "result": "PARTIAL"
+      },
+      {
+        "project_id": "lim",
+        "sprint_id": "2026-07-r00-lim-revalidation",
+        "branch": "frontier/lim-r00-revalidation",
+        "result": "PARTIAL"
+      },
+      {
+        "project_id": "bildingblocks",
+        "sprint_id": "2026-07-r00-bildingblocks-revalidation",
+        "branch": "frontier/bildingblocks-r00-revalidation",
+        "result": "PARTIAL"
+      }
+    ],
+    "publication_reason": "Native rooms contain mutable state and host-bound absolute paths."
+  },
+  "frontier_prerequisite_binding": {
+    "package_id": "R-00",
+    "selector": "portable/control/NATIVE_RUNTIME_LOCK.json",
+    "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07-v2",
+    "room_id": "bildingblocks-lim-frontier-prerequisites-hardened",
+    "sprint_id": "2026-07-r00-frontier-prerequisites-hardened",
+    "governance_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
+    "portable_content_commit": "ed1b4cbf80bc7d346cf0464479613359b3efbf26",
+    "portable_manifest_sha256": "3fdd893a9daffeae305e4f82122d9a9aa95169b43b91e4bd885f5cd60c6c182c",
+    "binding_sha256": "f6f17c5735d955a833eff672e6c23f078ad37348158d1f27eb6821d40aba236d",
+    "supersedes_binding_sha256": "176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7",
+    "native_result": "PARTIAL",
+    "integrity": "VALID_HARDENED_PRIVATE_SNAPSHOT",
+    "authority": "EXTERNAL_DIFFERENT_FAMILY_JUDGE_REQUIRED"
+  },
+  "execution": {
+    "current_slice": "R-00-frontier-prerequisites-v2",
+    "current_slice_result": "PARTIAL",
+    "active_owner": "frontier-architect",
+    "active_checker": "frontier-judge",
+    "portable_release_mode": "content_bound_integrity_only",
+    "worker_release": "blocked_pending_different_family_judge_and_frontier_lock",
+    "future_release_gate": [
+      "frontier_run_native_validation",
+      "portable_native_binding_authority",
+      "portable_overlay_package_readiness",
+      "independent_checker_receipts"
+    ],
+    "frontier_design_lock": "F-LOCK"
+  },
+  "reserved_actions": [
+    "merge",
+    "release",
+    "deploy",
+    "change_repository_visibility",
+    "execute_generated_code",
+    "train_models",
+    "final_publication"
+  ]
+}

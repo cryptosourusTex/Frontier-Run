@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "append_only_required": true,
+  "events": [
+    {"sequence":1,"event":"workroom_created","state":"provisional","evidence":"06_LOG.md"},
+    {"sequence":2,"event":"independent_review","subject":"F-02","verdict":"FAIL","freshness":"ABSTAIN","evidence":"frontier/reviews/F-02-lim-gate-review.md"},
+    {"sequence":3,"event":"independent_review","subject":"F-03","verdict":"FAIL","freshness":"ABSTAIN","evidence":"frontier/reviews/F-03-bildingblocks-runtime-review.md"},
+    {"sequence":4,"event":"independent_review","subject":"F-05","verdict":"FAIL","freshness":"ABSTAIN","evidence":"frontier/reviews/F-05-generated-code-security-review.md"},
+    {"sequence":5,"event":"independent_review","subject":"F-06","verdict":"FAIL","freshness":"ABSTAIN","evidence":"frontier/reviews/F-06-lim-training-review.md"},
+    {"sequence":6,"event":"control_plane_review","subject":"workroom","verdict":"FAIL","freshness":"ABSTAIN","evidence":"frontier/reviews/CONTROL-PLANE-review.md"}
+  ],
+  "note": "This bootstrap file is a manifest, not yet a cryptographically append-only event store. Package completion remains disabled until a protected event store is installed."
+}

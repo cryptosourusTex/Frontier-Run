@@ -1,0 +1,14 @@
+{
+  "schema_version": "frontier/r00-mutation-suite-v1",
+  "fixture_id": "R-A-001-baseline-red-v1",
+  "base_fixture": "frontier/fixtures/r00/valid-candidate-v1.json",
+  "cases": [
+    {
+      "id": "stale-lim-source-commit",
+      "operation": "set",
+      "path": ["source_facts", "lim", "commit"],
+      "value": "0000000000000000000000000000000000000000",
+      "expected_error_codes": ["E_SOURCE_COMMIT"]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "protected": true,
+  "suite_state": "OPEN",
+  "qualifications": [],
+  "rule": "No worker or checker packet is releasable until the actor and model family have a current PASS qualification for the exact role and frozen audition-suite digest."
+}

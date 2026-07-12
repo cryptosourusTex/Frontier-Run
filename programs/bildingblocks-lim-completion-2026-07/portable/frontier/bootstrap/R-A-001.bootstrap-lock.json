@@ -1,0 +1,99 @@
+{
+  "schema_version": "frontier/bootstrap-lock-v1",
+  "state": "locked_for_bootstrap_execution_only",
+  "check_id": "R-A-001",
+  "matrix_row_projection": {
+    "id": "R-A-001",
+    "owner_package": "R-00",
+    "checker": "frontier-judge",
+    "claim": "Canonical URLs, branches, fetched heads, local checkouts, reviewed SHAs, and immutable finding IDs reconcile.",
+    "runner_adapter": "frontier/runners/r00_source_identity.py",
+    "commands": [
+      {
+        "id": "R-A-001-BR",
+        "phase": "baseline_red",
+        "cwd": "workroom",
+        "argv": ["python3", "-I", "-B", "scripts/frozen_check.py", "R-A-001", "baseline_red"],
+        "expected_exit": 0
+      },
+      {
+        "id": "R-A-001-POS",
+        "phase": "positive",
+        "cwd": "workroom",
+        "argv": ["python3", "-I", "-B", "scripts/frozen_check.py", "R-A-001", "positive"],
+        "expected_exit": 0
+      },
+      {
+        "id": "R-A-001-NEG",
+        "phase": "negative",
+        "cwd": "workroom",
+        "argv": ["python3", "-I", "-B", "scripts/frozen_check.py", "R-A-001", "negative"],
+        "expected_exit": 0
+      },
+      {
+        "id": "R-A-001-CAND",
+        "phase": "candidate",
+        "cwd": "workroom",
+        "argv": ["python3", "-I", "-B", "scripts/frozen_check.py", "R-A-001", "candidate"],
+        "expected_exit": 0
+      },
+      {
+        "id": "R-A-001-FULL",
+        "phase": "full_suite",
+        "cwd": "workroom",
+        "argv": ["python3", "-I", "-B", "scripts/frozen_check.py", "R-A-001", "full_suite"],
+        "expected_exit": 0
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "scripts/frozen_check.py",
+      "sha256": "85ff20b7b87639c2e4dc09204d556caeb8eaf98e99d211ee4e75745332c8d163"
+    },
+    {
+      "path": "frontier/runners/r00_source_identity.py",
+      "sha256": "063806bc43e5e75e5a142ced3771746d71b9d1ba3ba627420c16a9c39efc65c4"
+    },
+    {
+      "path": "frontier/oracles/r00/source-identity-policy-v1.json",
+      "sha256": "0b4dc5f26356a03971f7cd08b863f5ec0091ed9001250d36cc0ad8b0be1958fd"
+    },
+    {
+      "path": "frontier/fixtures/r00/baseline-red-v1.json",
+      "sha256": "861bc1c20cdcf800a6be1af719cbe57f7713b5a38abcc918135a430786ffd225"
+    },
+    {
+      "path": "frontier/fixtures/r00/valid-candidate-v1.json",
+      "sha256": "32134f224fe784b1be80ef8751310f708ef5a883ebcd38dc7501df49b4c80705"
+    },
+    {
+      "path": "frontier/fixtures/r00/adversarial-mutations-v1.json",
+      "sha256": "b40e7728ebcc6ffb9a23497b956d8a82bfc41387a6a63fe9e5063d92164eeda1"
+    },
+    {
+      "path": "04_INPUTS/review-findings.json",
+      "sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31"
+    },
+    {
+      "path": "04_INPUTS/work_packages.json",
+      "sha256": "1cf00d87776c6246b3d3b7555da1ed18088aff63435b72e7e38fc1b50083462e"
+    },
+    {
+      "path": "control/roles.json",
+      "sha256": "3424d07cef9c6fab4f763c811799c3ec2b931b13662571e967ca217fcf0ee9f6"
+    },
+    {
+      "path": "scripts/test_r00_source_identity.py",
+      "sha256": "10a3f8d60f59e13297cf71e42e685c350135597cd3090ced27edfc7961c615c8"
+    }
+  ],
+  "success_semantics": "technical_evidence_valid_not_judged",
+  "does_not_authorize": [
+    "checker_verdict",
+    "source_pin_promotion",
+    "worker_packet_release",
+    "merge",
+    "release"
+  ]
+}

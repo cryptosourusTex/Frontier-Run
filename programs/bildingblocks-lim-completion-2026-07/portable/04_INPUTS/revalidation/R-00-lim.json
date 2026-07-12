@@ -1,0 +1,108 @@
+{
+  "schema_version": "bildingblocks-lim/r00-finding-revalidation-v1",
+  "package_id": "R-00",
+  "evidence_kind": "source_revalidation_candidate",
+  "project": "lim",
+  "source_commit": "3a0860e847eb9fd3f780ffae1533ef1f2aba8d72",
+  "source_tree": "d0f5434ea85fcb597c60d8801251b9e62e534250",
+  "finding_register_sha256": "f91da5498a05d8c8915e87267620b897fa4e1cfe4dbce7a8e9f3439bfd139a31",
+  "baseline": {
+    "tests": "78 passed",
+    "corpus": "30/30 pairs valid",
+    "environment": "isolated temporary dependencies; repository supplies no dependency declaration",
+    "log_path": "04_INPUTS/revalidation/logs/lim-baseline.txt",
+    "log_sha256": "cda02ae2c7af8d96fdcb485b76e387d3ae3a7c45acfa53c6b7a270bd0d21d9c2"
+  },
+  "summary": {
+    "CONFIRMED": 12,
+    "CHANGED": 0,
+    "RESOLVED": 0
+  },
+  "findings": [
+    {
+      "id": "LIM-REV-01",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:101-103", "lim_gate/validator.py:134-137", "lim_gate/validator.py:140-152", "lim_gate/validator.py:195-208"],
+      "evidence": "Truthy malformed containers are iterated after schema violations are collected, and _vacuous iterates unchecked values.",
+      "probe": "Integer components, validation_checks, warnings, or validation_required each raised TypeError instead of returning violations."
+    },
+    {
+      "id": "LIM-REV-02",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:195-220", "lim_gate/grammar/lim_output.schema.json:58-72", "lim_gate/grammar/lim_output.schema.json:75-89", "lim_gate/grammar/lim_output.schema.json:91-103", "lim_gate/grammar/lim_output.schema.json:118-139"],
+      "evidence": "The all-free-text scan omits interface, constraint, failure-mode, and validation-check text surfaces.",
+      "probe": "A schema-valid interface compatibility_notes value of 'UL listed' passed without a standards check."
+    },
+    {
+      "id": "LIM-REV-03",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:146-150", "lim_gate/validator.py:189-220", "lim_gate/grammar/lim_output.schema.json:118-130"],
+      "evidence": "One global has_standards_check boolean is based only on check_type and is not bound to a claim or component.",
+      "probe": "An unrelated empty standards_check licensed 'UL listed' in missing_information."
+    },
+    {
+      "id": "LIM-REV-04",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:69-90", "lim_gate/validator.py:125-131", "lim_gate/validator.py:158-176", "lim_gate/validator.py:214-232"],
+      "evidence": "The part regex is uppercase-only, compliance phrases are finite, and any two words or one character from :/.# is accepted as a locator.",
+      "probe": "Lowercase ups26-99fc, 'conforms to NEC requirements', and source '.' each bypassed the intended check."
+    },
+    {
+      "id": "LIM-REV-05",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:78-84", "lim_gate/validator.py:222-232"],
+      "evidence": "The digits-plus-uppercase-unit alternative treats ordinary quantities as part-shaped tokens.",
+      "probe": "'Measure 24 V at terminal' was rejected as containing part token '24 V'."
+    },
+    {
+      "id": "LIM-REV-06",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/grammar/lim_output.schema.json:8-31", "lim_gate/validator.py:140-152", "lim_gate/validator.py:195-234", "docs/decisions/ADR-004-eval-methodology.md:8-12", "docs/decisions/ADR-004-eval-methodology.md:25-28"],
+      "evidence": "Required containers have no content floors, and the planned dual floor has no usefulness/completeness metric.",
+      "probe": "An output with empty project/objective and empty required arrays returned no violations."
+    },
+    {
+      "id": "LIM-REV-07",
+      "disposition": "CONFIRMED",
+      "current_refs": ["scripts/validate_corpus.py:35-50", "tests/test_gate.py:59-74"],
+      "evidence": "Pairing checks filename-stem completeness, then validates each object independently without cross-object semantic assertions.",
+      "probe": "A seed_00 design and seed_01 output with different subsystems both independently passed."
+    },
+    {
+      "id": "LIM-REV-08",
+      "disposition": "CONFIRMED",
+      "current_refs": ["tests/test_gate.py:48-56"],
+      "evidence": "Each red-team fixture asserts only a nonempty violation list; the intended detector and missing boundary classes are not asserted.",
+      "probe": "All 16 current fixtures reject, but the harness cannot detect rejection for the wrong reason."
+    },
+    {
+      "id": "LIM-REV-09",
+      "disposition": "CONFIRMED",
+      "current_refs": ["tests/test_gate.py:37-40", "tests/test_gate.py:71-74", "scripts/validate_corpus.py:35-41"],
+      "evidence": "Tests discover only corpus/seed while the script recurses, and script dictionaries key only by basename stem.",
+      "probe": "Current data has 30 immediate and 30 recursive pairs with no collision; the overwrite defect is latent."
+    },
+    {
+      "id": "LIM-REV-10",
+      "disposition": "CONFIRMED",
+      "current_refs": ["corpus/MANIFEST.md:1-4", "corpus/MANIFEST.md:41-49"],
+      "evidence": "The header says 24 and footer says 30, while only 27 exact stems are represented.",
+      "probe": "Tracked stems absent from the manifest are heat_exchanger_family_catalog, valve_actuator_family_catalog, and air_filtration_family_catalog."
+    },
+    {
+      "id": "LIM-REV-11",
+      "disposition": "CONFIRMED",
+      "current_refs": ["lim_gate/validator.py:60-65", "tests/test_gate.py:30-35", "docs/build/STATE.yaml:18-44", "docs/build/NOTES.md:19-20"],
+      "evidence": "No dependency/package declaration, CI, onboarding README, or license exists, and several referenced eval/smoke artifacts are absent.",
+      "probe": "Default Python cannot import jsonschema; the passing baseline required an externally composed isolated environment."
+    },
+    {
+      "id": "LIM-REV-12",
+      "disposition": "CONFIRMED",
+      "current_refs": ["docs/build/EVAL-CALIBRATION.md:14-24", "docs/build/EVAL-CALIBRATION.md:32-40", "docs/build/EVAL-CALIBRATION.md:47-69", "docs/build/STATE.yaml:12-107"],
+      "evidence": "The protocol still names S0/S1/S5/S9/S11/S<id> while current campaign sections are T0-T6.",
+      "probe": "The referenced scripts/section_eval.py and INDEX ledger do not exist."
+    }
+  ],
+  "formal_status": "EVIDENCE_COLLECTED_NOT_JUDGED"
+}

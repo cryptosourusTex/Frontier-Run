@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:frontier:workroom-receipt:v2.0",
+  "title": "Workroom evidence receipt v2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","package_id","role","actor_id","actor_role","model_family","repositories","frozen_artifacts","commands","evidence_phases","verdict","blocks","attestation"],
+  "properties": {
+    "schema_version": {"const":"2.0"},
+    "package_id": {"type":"string","pattern":"^(?:[A-Z]+-[0-9]{2}|F-LOCK)$"},
+    "role": {"enum":["worker","checker"]},
+    "actor_id": {"type":"string","minLength":1},
+    "actor_role": {"type":"string","minLength":1},
+    "model_family": {"type":"string","minLength":1},
+    "repositories": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/repository"}},
+    "frozen_artifacts": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+    "commands": {"type":"array","minItems":5,"items":{"$ref":"#/$defs/command"}},
+    "evidence_phases": {
+      "type":"object","additionalProperties":false,
+      "required":["baseline_red","positive","negative","candidate","full_suite"],
+      "properties": {
+        "baseline_red":{"$ref":"#/$defs/id_list"},"positive":{"$ref":"#/$defs/id_list"},
+        "negative":{"$ref":"#/$defs/id_list"},"candidate":{"$ref":"#/$defs/id_list"},
+        "full_suite":{"$ref":"#/$defs/id_list"}
+      }
+    },
+    "verdict": {"enum":["READY_FOR_CHECK","PASS","FAIL","ABSTAIN"]},
+    "blocks": {"type":"array","items":{"type":"string","minLength":1}},
+    "attestation": {"oneOf":[{"type":"null"},{"$ref":"#/$defs/attestation"}]},
+    "doer_actor_id": {"type":"string","minLength":1},
+    "doer_model_family": {"type":"string","minLength":1},
+    "independent_of_doer": {"const":true},
+    "worker_receipt_path": {"$ref":"#/$defs/path"},
+    "worker_receipt_sha256": {"$ref":"#/$defs/sha256"}
+  },
+  "allOf": [
+    {"if":{"properties":{"role":{"const":"worker"}}},"then":{"properties":{"verdict":{"const":"READY_FOR_CHECK"}},"not":{"anyOf":[{"required":["doer_actor_id"]},{"required":["worker_receipt_path"]}]}}},
+    {"if":{"properties":{"role":{"const":"checker"}}},"then":{"required":["doer_actor_id","doer_model_family","independent_of_doer","worker_receipt_path","worker_receipt_sha256"],"properties":{"verdict":{"enum":["PASS","FAIL","ABSTAIN"]}}}}
+  ],
+  "$defs": {
+    "sha40":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "path":{"type":"string","pattern":"^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$"},
+    "id_list":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}},
+    "artifact":{"type":"object","additionalProperties":false,"required":["path","sha256"],"properties":{"path":{"$ref":"#/$defs/path"},"sha256":{"$ref":"#/$defs/sha256"}}},
+    "repository": {
+      "type":"object","additionalProperties":false,
+      "required":["name","repository","base_sha","candidate_sha","changed_paths","path_sha256"],
+      "properties": {
+        "name":{"enum":["workroom","LIM","BildingBlocks"]},"repository":{"type":"string","minLength":1},
+        "base_sha":{"$ref":"#/$defs/sha40"},"candidate_sha":{"$ref":"#/$defs/sha40"},
+        "changed_paths":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/path"}},
+        "path_sha256":{"type":"object","additionalProperties":{"oneOf":[{"type":"null"},{"$ref":"#/$defs/sha256"}]}}
+      }
+    },
+    "command": {
+      "type":"object","additionalProperties":false,
+      "required":["check_id","phase","revision","cwd","argv","expected_exit","exit_code","stdout_path","stdout_sha256","stderr_path","stderr_sha256"],
+      "properties": {
+        "check_id":{"type":"string","minLength":1},"phase":{"enum":["baseline_red","positive","negative","candidate","full_suite"]},
+        "revision":{"enum":["base","candidate"]},"cwd":{"enum":["workroom","LIM","BildingBlocks","BildingBlocks/control_panel","integration"]},
+        "argv":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
+        "expected_exit":{"type":"integer","minimum":0,"maximum":255},"exit_code":{"type":"integer","minimum":0,"maximum":255},
+        "stdout_path":{"$ref":"#/$defs/path"},"stdout_sha256":{"$ref":"#/$defs/sha256"},
+        "stderr_path":{"$ref":"#/$defs/path"},"stderr_sha256":{"$ref":"#/$defs/sha256"}
+      }
+    },
+    "attestation": {
+      "type":"object","additionalProperties":false,"required":["algorithm","key_id","signature"],
+      "properties":{"algorithm":{"const":"hmac-sha256"},"key_id":{"type":"string","minLength":1},"signature":{"$ref":"#/$defs/sha256"}}
+    }
+  }
+}
