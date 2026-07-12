@@ -51,6 +51,15 @@ worker-release decision.
 - The native binding uses environment variables only to locate a run root and the
   pinned governance checkout. All identity claims and digests come from committed
   selectors and content-addressed native outputs.
+- Native state is copied no-follow into a private snapshot before any authority JSON
+  is parsed. Authority evaluation and native validators consume that same snapshot,
+  and the original state is fingerprint-checked afterward.
+- Frontier validators execute only from a private tracked-file export of the exact
+  governance commit. Ignored bytecode, caller `PATH`, repository fsmonitor/hooks,
+  replace objects, and mutable checkout source cannot enter execution.
+- The overlay invokes the native-binding gate only in a fresh isolated/no-site
+  Python process and parses one exact JSON report; sibling or transitive ignored
+  bytecode cannot replace the gate or its standard-library imports.
 - Native validation is necessary but not authorization. `PARTIAL`, active/blocked
   portfolio state, open block references, or locally asserted authority always
   block release.

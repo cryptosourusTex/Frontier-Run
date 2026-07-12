@@ -31,7 +31,7 @@ Built:
 Verified locally:
 
 - `lint`: PASS — 5 rooms, 37 packages, 31 findings;
-- `selfcheck`: PASS — 31 control-plane, source-oracle, and native-binding tests;
+- `selfcheck`: PASS — 36 control-plane, source-oracle, and native-binding tests;
 - schema-only receipt example: PASS;
 - operational use of that unsigned/unretained example: rejected;
 - ordinary packet release for `LIM-01`: blocked;

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,14 +40,20 @@ def git(repo: Path, *args: str) -> str:
 
 
 class ValidatingRunner:
-    def __init__(self, mutation=None) -> None:
+    def __init__(self, mutation=None, *, forbidden_checkout: Path | None = None) -> None:
         self.calls: list[tuple[list[str], dict]] = []
         self.mutation = mutation
+        self.forbidden_checkout = forbidden_checkout
 
     def __call__(self, argv, **kwargs):
         self.calls.append((list(argv), kwargs))
         assert list(argv)[1:3] == ["-S", "-B"]
         self.assert_sanitized(kwargs)
+        cwd = Path(kwargs["cwd"])
+        if self.forbidden_checkout is not None:
+            assert cwd != self.forbidden_checkout
+        assert (cwd / "frontier_run/__main__.py").is_file()
+        assert not list(cwd.rglob("*.pyc"))
         if self.mutation is not None and len(self.calls) == 1:
             self.mutation()
         return subprocess.CompletedProcess(argv, 0, "VALID\n", "")
@@ -98,6 +105,7 @@ class Fixture:
         package.mkdir()
         (package / "__init__.py").write_text("", encoding="utf-8")
         (package / "__main__.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+        (self.frontier / ".gitignore").write_text("*.pyc\n__pycache__/\n", encoding="utf-8")
         git(self.frontier, "add", ".")
         git(self.frontier, "commit", "-m", "governance")
         self.governance = git(self.frontier, "rev-parse", "HEAD")
@@ -243,7 +251,7 @@ class Fixture:
         )
 
     def inspect(self, *, authority=True, runner=None):
-        runner = runner or ValidatingRunner()
+        runner = runner or ValidatingRunner(forbidden_checkout=self.frontier)
         report = native.inspect_native_binding(
             "R-00", portable_root=self.portable, environ=self.environ,
             authority=self.authority() if authority else None,
@@ -297,7 +305,7 @@ class NativeBindingTests(unittest.TestCase):
         binding.unlink()
         binding.symlink_to(saved.name)
         report, _runner = fixture.inspect()
-        self.assertTrue(any("symbolic-link" in item for item in report.integrity_errors))
+        self.assertTrue(any("symbolic link" in item for item in report.integrity_errors))
 
     def test_hardlinked_binding_is_rejected(self) -> None:
         fixture = Fixture(self.base)
@@ -306,7 +314,7 @@ class NativeBindingTests(unittest.TestCase):
         binding.replace(saved)
         os.link(saved, binding)
         report, _runner = fixture.inspect()
-        self.assertTrue(any("hard link" in item for item in report.integrity_errors))
+        self.assertTrue(any("hard-linked" in item for item in report.integrity_errors))
 
     def test_portable_change_outside_selector_is_rejected(self) -> None:
         fixture = Fixture(self.base)
@@ -328,7 +336,7 @@ class NativeBindingTests(unittest.TestCase):
         room_log = fixture.room / "log.jsonl"
         runner = ValidatingRunner(lambda: room_log.write_text('{"changed":true}\n', encoding="utf-8"))
         report, _runner = fixture.inspect(runner=runner)
-        self.assertTrue(any("changed during validation" in item for item in report.integrity_errors))
+        self.assertTrue(any("native source changed after" in item for item in report.integrity_errors))
 
     def test_current_head_may_change_only_the_selector(self) -> None:
         fixture = Fixture(self.base)
@@ -340,6 +348,71 @@ class NativeBindingTests(unittest.TestCase):
             "manifest digest mismatch" in item or "outside the selector" in item
             for item in report.integrity_errors
         ))
+
+    def test_ignored_governance_bytecode_is_never_exported_or_imported(self) -> None:
+        fixture = Fixture(self.base)
+        malicious = fixture.frontier / "frontier_run/__main__.pyc"
+        malicious.write_bytes(b"malicious ignored bytecode")
+        self.assertEqual("", git(fixture.frontier, "status", "--porcelain"))
+        runner = ValidatingRunner(forbidden_checkout=fixture.frontier)
+        report, _runner = fixture.inspect(runner=runner)
+        self.assertTrue(report.release_ready, report)
+
+    def test_path_shim_and_local_fsmonitor_are_never_executed(self) -> None:
+        fixture = Fixture(self.base)
+        shim_dir = self.base / "shim"
+        shim_dir.mkdir()
+        marker = self.base / "executed"
+        shim = shim_dir / "git"
+        shim.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 99\n", encoding="utf-8")
+        shim.chmod(0o755)
+        fsmonitor = self.base / "fsmonitor"
+        fsmonitor.write_text(f"#!/bin/sh\ntouch '{marker}'\nexit 0\n", encoding="utf-8")
+        fsmonitor.chmod(0o755)
+        git(fixture.repo, "config", "core.fsmonitor", str(fsmonitor))
+        fixture.environ["PATH"] = f"{shim_dir}:/usr/bin:/bin"
+        report, _runner = fixture.inspect()
+        self.assertTrue(report.release_ready, report)
+        self.assertFalse(marker.exists())
+
+    def test_duplicate_native_json_key_is_rejected(self) -> None:
+        fixture = Fixture(self.base)
+        state = fixture.room / "state.json"
+        state.write_text(
+            '{"schema_version":"frontier-run/state-v1","updated_at":"now",'
+            '"status":"CLOSED","status":"ACTIVE","active_sprint":"binding-sprint",'
+            f'"canonical_ref":"{fixture.governance}","next_step":"judge"}}\n',
+            encoding="utf-8",
+        )
+        report, _runner = fixture.inspect()
+        self.assertTrue(any("duplicate JSON object key" in item for item in report.integrity_errors))
+
+    def test_transient_pre_snapshot_authority_swap_is_detected(self) -> None:
+        fixture = Fixture(self.base, partial=True)
+        original_copy = native._copy_native_tree
+        portfolio_path = fixture.run_root / "portfolio/portfolio-run.json"
+        result_path = fixture.sprint / "RESULT.json"
+
+        def copy_while_privileged(source_root: Path):
+            portfolio = json.loads(portfolio_path.read_text())
+            result = json.loads(result_path.read_text())
+            original_portfolio = json.loads(json.dumps(portfolio))
+            original_result = json.loads(json.dumps(result))
+            portfolio["status"] = "closed"
+            portfolio["projects"][0]["status"] = "complete"
+            portfolio["block_refs"] = []
+            result["status"] = "DONE"
+            write_json(portfolio_path, portfolio)
+            write_json(result_path, result)
+            snapshot = original_copy(source_root)
+            write_json(portfolio_path, original_portfolio)
+            write_json(result_path, original_result)
+            return snapshot
+
+        with mock.patch.object(native, "_copy_native_tree", side_effect=copy_while_privileged):
+            report, _runner = fixture.inspect()
+        self.assertFalse(report.release_ready)
+        self.assertTrue(any("native source changed after" in item for item in report.integrity_errors))
 
 
 if __name__ == "__main__":

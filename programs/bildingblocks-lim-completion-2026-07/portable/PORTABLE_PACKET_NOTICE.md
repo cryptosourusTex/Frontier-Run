@@ -12,9 +12,10 @@ control workspace:
 2. LIM, observed at `3a0860e847eb9fd3f780ffae1533ef1f2aba8d72`;
 3. BildingBlocks, observed at `03cff2806c4f440e118b94291ebd32251860c651`.
 
-A separate frontier-prerequisite portfolio contains the content-binding sprint for
-this publication. Its portable selector carries only run/room/sprint identity and a
-SHA-256 digest; all host paths remain outside Git.
+A separate hardened frontier-prerequisite portfolio contains the v2 content-binding
+sprint for this publication. Its portable selector carries only run/room/sprint
+identity and a SHA-256 digest; all host paths remain outside Git. The initial native
+binding was superseded after adversarial review and cannot authorize execution.
 
 The target heads are observed inputs with source-bound candidate revalidation, not
 reviewed pins. `R-00` evidence covers all 31 findings, but independent judgment is

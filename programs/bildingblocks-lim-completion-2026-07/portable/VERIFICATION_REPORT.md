@@ -6,7 +6,7 @@
 |---|---|
 | JSON syntax for registries, schemas, matrix, locks, reviews, and receipt example | PASS |
 | Room/package/finding lint | PASS — 5 rooms, 37 packages, 31 findings |
-| Control-plane, R-A-001, and native-binding self-tests | PASS — 31 tests |
+| Control-plane, R-A-001, and native-binding self-tests | PASS — 36 tests |
 | Package-to-matrix ownership | PASS — exact 37-to-37 mapping |
 | Dependency graph and unordered write-scope overlap | PASS |
 | Receipt example structural validation | PASS |
@@ -18,6 +18,9 @@ scope confusion, nested publication-path translation, stdin/device receipts,
 unsigned operational receipts, the provisional bootstrap boundary, Python startup
 isolation, exact 31-finding coverage, 22 adversarial source-identity mutations,
 native selector ancestry, symlink/hardlink rejection, and before/after tamper checks.
+They also reproduce and reject unchecked ignored-bytecode substitution, malicious
+`PATH`/Git fsmonitor execution, duplicate native JSON keys, and transient
+pre-snapshot authority-state swaps.
 
 ## Expected fail-closed results
 

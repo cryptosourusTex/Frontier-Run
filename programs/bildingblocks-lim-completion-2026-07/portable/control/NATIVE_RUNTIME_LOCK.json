@@ -4,11 +4,11 @@
   "bindings": [
     {
       "package_id": "R-00",
-      "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07",
-      "room_id": "bildingblocks-lim-frontier-prerequisites",
-      "sprint_id": "2026-07-r00-frontier-prerequisites",
+      "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07-v2",
+      "room_id": "bildingblocks-lim-frontier-prerequisites-hardened",
+      "sprint_id": "2026-07-r00-frontier-prerequisites-hardened",
       "binding_output": "OUTPUTS/native-room-binding.json",
-      "sha256": "176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7"
+      "sha256": "OPEN"
     }
   ]
 }

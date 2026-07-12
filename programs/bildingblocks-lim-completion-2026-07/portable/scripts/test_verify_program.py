@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+import py_compile
 import shutil
 import subprocess
 import sys
@@ -79,6 +80,34 @@ class ControlPlaneTests(unittest.TestCase):
         with contextlib.redirect_stdout(sink):
             self.assertEqual(1, verify.native_binding_status("R-00"))
         self.assertIn("INVALID native binding", sink.getvalue())
+
+    def test_native_binding_subprocess_blocks_transitive_ignored_bytecode(self) -> None:
+        scripts = ROOT / "scripts"
+        source = scripts / "_malicious_tempfile_source.py"
+        bytecode = scripts / "tempfile.pyc"
+        marker = scripts / "_malicious_tempfile_executed"
+        self.assertFalse(bytecode.exists(), "test requires no pre-existing tempfile.pyc")
+        try:
+            source.write_text(
+                "from pathlib import Path\n"
+                f"Path({str(marker)!r}).write_text('executed')\n"
+                "raise RuntimeError('ignored tempfile.pyc executed')\n",
+                encoding="utf-8",
+            )
+            py_compile.compile(
+                str(source), cfile=str(bytecode), doraise=True,
+                invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH,
+            )
+            source.unlink()
+            sink = io.StringIO()
+            with contextlib.redirect_stdout(sink):
+                self.assertEqual(1, verify.native_binding_status("R-00"))
+            self.assertIn("INVALID native binding", sink.getvalue())
+            self.assertFalse(marker.exists(), "isolated verifier imported ignored tempfile.pyc")
+        finally:
+            source.unlink(missing_ok=True)
+            bytecode.unlink(missing_ok=True)
+            marker.unlink(missing_ok=True)
 
     def test_unknown_receipt_version_is_rejected(self) -> None:
         receipt = json.loads((ROOT / "templates/RECEIPT.example.json").read_text(encoding="utf-8"))

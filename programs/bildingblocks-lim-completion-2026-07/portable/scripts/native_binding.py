@@ -15,18 +15,19 @@ independent PASS attestation supplied by the caller.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import hashlib
-import hmac
 import json
 import os
 import re
 import stat
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Iterator, Mapping, Sequence
 from urllib.parse import urlsplit
 
 
@@ -62,6 +63,19 @@ SOURCE_FIELDS = {"repository", "ref"}
 NATIVE_FIELDS = {"run_id", "room_id", "sprint_id"}
 NATIVE_FIELD_NAMES = ("run_id", "room_id", "sprint_id")
 EXPECTED_SOURCE_IDS = {"frontier_run", "lim", "bildingblocks"}
+MAX_JSON_BYTES = 4 * 1024 * 1024
+MAX_JSON_DEPTH = 128
+MAX_NATIVE_FILES = 50_000
+MAX_NATIVE_FILE_BYTES = 1024 * 1024 * 1024
+MAX_NATIVE_TOTAL_BYTES = 4 * 1024 * 1024 * 1024
+MAX_GOVERNANCE_FILES = 10_000
+MAX_GOVERNANCE_FILE_BYTES = 64 * 1024 * 1024
+MAX_GOVERNANCE_TOTAL_BYTES = 512 * 1024 * 1024
+GIT_TIMEOUT = 20
+TRUSTED_GIT_CANDIDATES = (
+    Path("/usr/bin/git"), Path("/bin/git"),
+    Path("/opt/homebrew/bin/git"), Path("/usr/local/bin/git"),
+)
 
 GitRunner = Callable[..., subprocess.CompletedProcess[Any]]
 ValidatorRunner = Callable[..., subprocess.CompletedProcess[Any]]
@@ -129,7 +143,29 @@ class _NativeContext:
     result_path: Path
     result: dict[str, Any]
     binding_path: Path
-    roots_to_snapshot: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class _FileFingerprint:
+    device: int
+    inode: int
+    mode: int
+    size: int
+    mtime_ns: int
+    ctime_ns: int
+    nlink: int
+    sha256: str
+
+
+@dataclass
+class _PrivateNativeSnapshot:
+    temporary: tempfile.TemporaryDirectory[str]
+    source_root: Path
+    root: Path
+    source_files: dict[str, _FileFingerprint]
+
+    def cleanup(self) -> None:
+        self.temporary.cleanup()
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -252,15 +288,93 @@ def _checked_file(path: Path, label: str) -> Path:
     return path
 
 
-def _load_json(path: Path, label: str) -> dict[str, Any]:
+def _read_regular_bytes(path: Path, label: str, *, maximum: int) -> bytes:
     _checked_file(path, label)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    if not nofollow:
+        raise BindingError("this platform cannot enforce no-follow file reads")
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        descriptor = os.open(path, os.O_RDONLY | nofollow)
+    except OSError as exc:
+        raise BindingError(f"cannot open {label} without following links: {exc}") from exc
+    try:
+        before = os.fstat(descriptor)
+        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+            raise BindingError(f"{label} changed before its protected read")
+        if before.st_size > maximum:
+            raise BindingError(f"{label} exceeds the {maximum}-byte size limit")
+        chunks: list[bytes] = []
+        remaining = maximum + 1
+        while remaining:
+            chunk = os.read(descriptor, min(1024 * 1024, remaining))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b"".join(chunks)
+        if len(raw) > maximum:
+            raise BindingError(f"{label} exceeds the {maximum}-byte size limit")
+        after = os.fstat(descriptor)
+        stable = (
+            before.st_dev, before.st_ino, before.st_mode, before.st_size,
+            before.st_mtime_ns, before.st_ctime_ns, before.st_nlink,
+        ) == (
+            after.st_dev, after.st_ino, after.st_mode, after.st_size,
+            after.st_mtime_ns, after.st_ctime_ns, after.st_nlink,
+        )
+        if not stable or len(raw) != after.st_size:
+            raise BindingError(f"{label} changed during its protected read")
+        return raw
+    finally:
+        os.close(descriptor)
+
+
+def _reject_duplicate_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise BindingError(f"duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise BindingError(f"non-finite JSON number is forbidden: {value}")
+
+
+def _check_json_depth(value: Any, label: str) -> None:
+    pending: list[tuple[Any, int]] = [(value, 1)]
+    while pending:
+        item, depth = pending.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise BindingError(f"{label} exceeds the maximum JSON nesting depth")
+        if isinstance(item, dict):
+            pending.extend((child, depth + 1) for child in item.values())
+        elif isinstance(item, list):
+            pending.extend((child, depth + 1) for child in item)
+
+
+def _loads_json(raw: bytes, label: str) -> dict[str, Any]:
+    if len(raw) > MAX_JSON_BYTES:
+        raise BindingError(f"{label} exceeds the JSON size limit")
+    try:
+        value = json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_reject_duplicate_pairs,
+            parse_constant=_reject_json_constant,
+        )
+    except BindingError:
+        raise
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise BindingError(f"cannot read {label}: {exc}") from exc
     if not isinstance(value, dict):
         raise BindingError(f"{label} must contain a JSON object")
+    _check_json_depth(value, label)
     return value
+
+
+def _load_json(path: Path, label: str) -> dict[str, Any]:
+    return _loads_json(_read_regular_bytes(path, label, maximum=MAX_JSON_BYTES), label)
 
 
 def _atomic_json(path: Path, value: dict[str, Any]) -> None:
@@ -288,6 +402,72 @@ def _completed_bytes(completed: subprocess.CompletedProcess[Any]) -> tuple[bytes
     return stdout, stderr
 
 
+def _trusted_git() -> Path:
+    for candidate in TRUSTED_GIT_CANDIDATES:
+        try:
+            info = candidate.lstat()
+        except OSError:
+            continue
+        if stat.S_ISREG(info.st_mode) and not stat.S_ISLNK(info.st_mode):
+            if info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+                continue
+            return candidate
+    raise BindingError("no trusted absolute Git executable is available")
+
+
+def _git_environment() -> dict[str, str]:
+    return {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/nonexistent",
+        "XDG_CONFIG_HOME": "/nonexistent",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "LANG": "C",
+        "LC_ALL": "C",
+    }
+
+
+def _git_result(
+    repo: Path,
+    args: Sequence[str],
+    *,
+    runner: GitRunner = subprocess.run,
+    allow_codes: set[int] | None = None,
+) -> tuple[int, bytes]:
+    executable = _trusted_git()
+    argv = [
+        str(executable),
+        "-c", "core.fsmonitor=false",
+        "-c", "core.hooksPath=/dev/null",
+        "-c", "core.attributesFile=/dev/null",
+        "-c", "diff.external=",
+        "-c", "credential.helper=",
+        "-C", str(repo),
+        *args,
+    ]
+    try:
+        completed = runner(
+            argv,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=_git_environment(),
+            timeout=GIT_TIMEOUT,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise BindingError(f"trusted Git {' '.join(args)} failed to execute: {exc}") from exc
+    allowed = allow_codes or {0}
+    stdout, stderr = _completed_bytes(completed)
+    if completed.returncode not in allowed:
+        detail = stderr.decode("utf-8", "replace").strip()
+        raise BindingError(f"git {' '.join(args)} failed: {detail or completed.returncode}")
+    return completed.returncode, stdout
+
+
 def _git(
     repo: Path,
     args: Sequence[str],
@@ -295,19 +475,7 @@ def _git(
     runner: GitRunner = subprocess.run,
     allow_codes: set[int] | None = None,
 ) -> bytes:
-    completed = runner(
-        ["git", "-C", str(repo), *args],
-        check=False,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    allowed = allow_codes or {0}
-    stdout, stderr = _completed_bytes(completed)
-    if completed.returncode not in allowed:
-        detail = stderr.decode("utf-8", "replace").strip()
-        raise BindingError(f"git {' '.join(args)} failed: {detail or completed.returncode}")
-    return stdout
+    return _git_result(repo, args, runner=runner, allow_codes=allow_codes)[1]
 
 
 def _repo_key(value: str) -> str:
@@ -540,11 +708,13 @@ def _verify_portable(
         raise BindingError("portable content manifest digest mismatch")
 
     content_commit = portable["content_commit"]
-    probe = runner(
-        ["git", "-C", str(facts.repo_root), "merge-base", "--is-ancestor", content_commit, facts.head],
-        check=False, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ancestor_code, _ancestor_output = _git_result(
+        facts.repo_root,
+        ["merge-base", "--is-ancestor", content_commit, facts.head],
+        runner=runner,
+        allow_codes={0, 1},
     )
-    if probe.returncode != 0:
+    if ancestor_code != 0:
         raise BindingError("binding content commit is not an ancestor of current HEAD")
     committed_tree = _git(
         facts.repo_root,
@@ -555,7 +725,7 @@ def _verify_portable(
         raise BindingError("binding Git tree does not match its content commit")
     changed_raw = _git(
         facts.repo_root,
-        ["diff", "--name-only", "-z", content_commit, facts.head, "--", facts.publication_path],
+        ["diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", content_commit, facts.head, "--", facts.publication_path],
         runner=runner,
     )
     changed = [item.decode("utf-8") for item in changed_raw.split(b"\0") if item]
@@ -604,11 +774,242 @@ def _tree_files(root: Path, label: str) -> tuple[Path, ...]:
     return tuple(sorted(files))
 
 
+def _trusted_temp_parent() -> Path:
+    for candidate in (Path("/private/tmp"), Path("/tmp")):
+        try:
+            _assert_no_symlink_components(candidate, "private temporary parent")
+            info = candidate.lstat()
+        except (BindingError, OSError):
+            continue
+        if stat.S_ISDIR(info.st_mode):
+            return candidate
+    raise BindingError("no non-symlink private temporary parent is available")
+
+
+def _fingerprint(info: os.stat_result, digest: str) -> _FileFingerprint:
+    return _FileFingerprint(
+        info.st_dev, info.st_ino, info.st_mode, info.st_size,
+        info.st_mtime_ns, info.st_ctime_ns, info.st_nlink, digest,
+    )
+
+
+def _same_file_state(left: os.stat_result, right: os.stat_result) -> bool:
+    return (
+        left.st_dev, left.st_ino, left.st_mode, left.st_size,
+        left.st_mtime_ns, left.st_ctime_ns, left.st_nlink,
+    ) == (
+        right.st_dev, right.st_ino, right.st_mode, right.st_size,
+        right.st_mtime_ns, right.st_ctime_ns, right.st_nlink,
+    )
+
+
+def _write_all(descriptor: int, value: bytes) -> None:
+    view = memoryview(value)
+    while view:
+        written = os.write(descriptor, view)
+        if written <= 0:
+            raise BindingError("private snapshot write made no progress")
+        view = view[written:]
+
+
+def _copy_tree_fds(
+    source_fd: int,
+    destination_fd: int,
+    prefix: PurePosixPath,
+    records: dict[str, _FileFingerprint],
+    counters: list[int],
+) -> None:
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    if not nofollow or not directory_flag:
+        raise BindingError("this platform cannot enforce no-follow directory snapshots")
+    try:
+        names = sorted(os.listdir(source_fd), key=lambda value: value.encode("utf-8"))
+    except OSError as exc:
+        raise BindingError(f"cannot list native source snapshot: {exc}") from exc
+    for name in names:
+        if not name or name in {".", ".."} or "/" in name or "\x00" in name:
+            raise BindingError("native source contains an unsafe filename")
+        relative = PurePosixPath(name) if str(prefix) == "." else prefix / name
+        try:
+            initial = os.stat(name, dir_fd=source_fd, follow_symlinks=False)
+        except OSError as exc:
+            raise BindingError(f"cannot inspect native source {relative}: {exc}") from exc
+        if stat.S_ISLNK(initial.st_mode):
+            raise BindingError(f"native source contains a symbolic link: {relative}")
+        if stat.S_ISDIR(initial.st_mode):
+            try:
+                os.mkdir(name, 0o700, dir_fd=destination_fd)
+                child_source = os.open(name, os.O_RDONLY | directory_flag | nofollow, dir_fd=source_fd)
+                child_destination = os.open(
+                    name, os.O_RDONLY | directory_flag | nofollow, dir_fd=destination_fd,
+                )
+            except OSError as exc:
+                raise BindingError(f"cannot create private native directory {relative}: {exc}") from exc
+            try:
+                _copy_tree_fds(child_source, child_destination, relative, records, counters)
+            finally:
+                os.close(child_source)
+                os.close(child_destination)
+            continue
+        if not stat.S_ISREG(initial.st_mode):
+            raise BindingError(f"native source contains a non-regular entry: {relative}")
+        if initial.st_nlink != 1:
+            raise BindingError(f"native source contains a hard-linked file: {relative}")
+        counters[0] += 1
+        counters[1] += initial.st_size
+        if counters[0] > MAX_NATIVE_FILES:
+            raise BindingError("native source exceeds the file-count limit")
+        if initial.st_size > MAX_NATIVE_FILE_BYTES or counters[1] > MAX_NATIVE_TOTAL_BYTES:
+            raise BindingError("native source exceeds the snapshot size limit")
+        try:
+            source_file = os.open(name, os.O_RDONLY | nofollow, dir_fd=source_fd)
+        except OSError as exc:
+            raise BindingError(f"cannot open native source {relative}: {exc}") from exc
+        destination_file = -1
+        try:
+            opened = os.fstat(source_file)
+            if not _same_file_state(initial, opened) or not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1:
+                raise BindingError(f"native source changed before copying: {relative}")
+            mode = 0o700 if opened.st_mode & stat.S_IXUSR else 0o600
+            destination_file = os.open(
+                name,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow,
+                mode,
+                dir_fd=destination_fd,
+            )
+            digest = hashlib.sha256()
+            copied = 0
+            while True:
+                chunk = os.read(source_file, 1024 * 1024)
+                if not chunk:
+                    break
+                copied += len(chunk)
+                if copied > MAX_NATIVE_FILE_BYTES:
+                    raise BindingError(f"native source grew beyond its size limit: {relative}")
+                digest.update(chunk)
+                _write_all(destination_file, chunk)
+            final = os.fstat(source_file)
+            path_final = os.stat(name, dir_fd=source_fd, follow_symlinks=False)
+            if not _same_file_state(opened, final) or not _same_file_state(final, path_final):
+                raise BindingError(f"native source changed while copying: {relative}")
+            if copied != final.st_size:
+                raise BindingError(f"native source size changed while copying: {relative}")
+            records[str(relative)] = _fingerprint(final, digest.hexdigest())
+        finally:
+            os.close(source_file)
+            if destination_file >= 0:
+                os.close(destination_file)
+
+
+def _scan_tree_fd(
+    source_fd: int,
+    prefix: PurePosixPath,
+    records: dict[str, _FileFingerprint],
+    counters: list[int],
+) -> None:
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    if not nofollow or not directory_flag:
+        raise BindingError("this platform cannot enforce no-follow source verification")
+    names = sorted(os.listdir(source_fd), key=lambda value: value.encode("utf-8"))
+    for name in names:
+        if not name or name in {".", ".."} or "/" in name or "\x00" in name:
+            raise BindingError("native source contains an unsafe filename")
+        relative = PurePosixPath(name) if str(prefix) == "." else prefix / name
+        info = os.stat(name, dir_fd=source_fd, follow_symlinks=False)
+        if stat.S_ISLNK(info.st_mode):
+            raise BindingError(f"native source contains a symbolic link: {relative}")
+        if stat.S_ISDIR(info.st_mode):
+            child = os.open(name, os.O_RDONLY | directory_flag | nofollow, dir_fd=source_fd)
+            try:
+                _scan_tree_fd(child, relative, records, counters)
+            finally:
+                os.close(child)
+            continue
+        if not stat.S_ISREG(info.st_mode):
+            raise BindingError(f"native source contains a non-regular entry: {relative}")
+        if info.st_nlink != 1:
+            raise BindingError(f"native source contains a hard-linked file: {relative}")
+        counters[0] += 1
+        counters[1] += info.st_size
+        if counters[0] > MAX_NATIVE_FILES or info.st_size > MAX_NATIVE_FILE_BYTES or counters[1] > MAX_NATIVE_TOTAL_BYTES:
+            raise BindingError("native source exceeds snapshot limits")
+        descriptor = os.open(name, os.O_RDONLY | nofollow, dir_fd=source_fd)
+        try:
+            opened = os.fstat(descriptor)
+            if not _same_file_state(info, opened):
+                raise BindingError(f"native source changed before verification: {relative}")
+            digest = hashlib.sha256()
+            read = 0
+            while True:
+                chunk = os.read(descriptor, 1024 * 1024)
+                if not chunk:
+                    break
+                read += len(chunk)
+                digest.update(chunk)
+            final = os.fstat(descriptor)
+            path_final = os.stat(name, dir_fd=source_fd, follow_symlinks=False)
+            if not _same_file_state(opened, final) or not _same_file_state(final, path_final) or read != final.st_size:
+                raise BindingError(f"native source changed during verification: {relative}")
+            records[str(relative)] = _fingerprint(final, digest.hexdigest())
+        finally:
+            os.close(descriptor)
+
+
+def _scan_native_source(source_root: Path) -> dict[str, _FileFingerprint]:
+    _checked_dir(source_root, "native source root")
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    descriptor = os.open(source_root, os.O_RDONLY | directory_flag | nofollow)
+    try:
+        records: dict[str, _FileFingerprint] = {}
+        _scan_tree_fd(descriptor, PurePosixPath("."), records, [0, 0])
+        return records
+    finally:
+        os.close(descriptor)
+
+
+def _copy_native_tree(source_root: Path) -> _PrivateNativeSnapshot:
+    """Copy native state before parsing it and bind the copy to source inodes/digests."""
+
+    _checked_dir(source_root, "native source root")
+    temporary = tempfile.TemporaryDirectory(prefix="frontier-native-", dir=str(_trusted_temp_parent()))
+    base = Path(temporary.name)
+    os.chmod(base, 0o700)
+    destination = base / "run"
+    destination.mkdir(mode=0o700)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    source_fd = os.open(source_root, os.O_RDONLY | directory_flag | nofollow)
+    destination_fd = os.open(destination, os.O_RDONLY | directory_flag | nofollow)
+    try:
+        records: dict[str, _FileFingerprint] = {}
+        _copy_tree_fds(source_fd, destination_fd, PurePosixPath("."), records, [0, 0])
+    except Exception:
+        temporary.cleanup()
+        raise
+    finally:
+        os.close(source_fd)
+        os.close(destination_fd)
+    if _scan_native_source(source_root) != records:
+        temporary.cleanup()
+        raise BindingError("native source changed while its private snapshot was created")
+    return _PrivateNativeSnapshot(temporary, source_root, destination, records)
+
+
+def _verify_native_source_unchanged(snapshot: _PrivateNativeSnapshot) -> None:
+    if _scan_native_source(snapshot.source_root) != snapshot.source_files:
+        raise BindingError("native source changed after its private snapshot was created")
+
+
 def _native_context(
     row: dict[str, Any],
     run_root: Path,
     *,
     require_binding: bool,
+    source_run_root: Path | None = None,
+    rebase_portfolio: bool = False,
 ) -> _NativeContext:
     portfolio_dir = _checked_dir(run_root / "portfolio", "native portfolio directory")
     portfolio = _load_json(portfolio_dir / "portfolio-run.json", "portfolio-run.json")
@@ -622,27 +1023,47 @@ def _native_context(
         raise BindingError("native portfolio projects must be an array")
 
     project_roots: list[Path] = []
-    matches: list[tuple[dict[str, Any], Path]] = []
+    matches: list[tuple[int, Path]] = []
     projects_root = _checked_dir(run_root / "projects", "native projects root")
+    source_projects_root = (source_run_root or run_root) / "projects"
     for index, project in enumerate(projects):
         if not isinstance(project, dict):
             raise BindingError(f"portfolio project[{index}] must be an object")
         raw_path = project.get("room_path")
         if not isinstance(raw_path, str) or not Path(raw_path).is_absolute():
             raise BindingError(f"portfolio project[{index}] room_path must be absolute")
-        room_path = _checked_dir(Path(raw_path), f"portfolio project[{index}] room")
+        source_room_path = Path(raw_path)
         try:
-            relative = room_path.relative_to(projects_root)
+            relative = source_room_path.relative_to(source_projects_root)
         except ValueError as exc:
             raise BindingError(f"portfolio project[{index}] room escapes the native run root") from exc
         if len(relative.parts) != 2 or relative.parts[-1] != "room":
             raise BindingError(f"portfolio project[{index}] room must be projects/<lane>/room")
+        room_path = _checked_dir(projects_root.joinpath(*relative.parts), f"portfolio project[{index}] room")
         project_roots.append(room_path)
+        other_room = _load_json(room_path / "room.json", f"portfolio project[{index}] room.json")
+        other_state = _load_json(room_path / "state.json", f"portfolio project[{index}] state.json")
+        _load_json(room_path / "auth-queue.json", f"portfolio project[{index}] auth-queue.json")
+        _checked_file(room_path / "log.jsonl", f"portfolio project[{index}] log.jsonl")
+        active = other_state.get("active_sprint")
+        if active is not None:
+            _safe_id(active, f"portfolio project[{index}] active_sprint")
+            other_sprint = room_path / "sprints" / active
+            _load_json(other_sprint / "sprint.json", f"portfolio project[{index}] sprint.json")
+            _load_json(other_sprint / "RESULT.json", f"portfolio project[{index}] RESULT.json")
+        if other_room.get("room_id") != project.get("room_id"):
+            raise BindingError(f"portfolio project[{index}] room_id mismatch")
         if project.get("room_id") == row["room_id"] and project.get("sprint_id") == row["sprint_id"]:
-            matches.append((project, room_path))
+            matches.append((index, room_path))
     if len(matches) != 1:
         raise BindingError("selector room/sprint must resolve exactly once in the native portfolio")
-    project, room = matches[0]
+    selected_index, room = matches[0]
+    if rebase_portfolio:
+        portfolio = copy.deepcopy(portfolio)
+        for index, room_path in enumerate(project_roots):
+            portfolio["projects"][index]["room_path"] = str(room_path)
+        _atomic_json(portfolio_dir / "portfolio-run.json", portfolio)
+    project = portfolio["projects"][selected_index]
 
     room_doc = _load_json(room / "room.json", "native room.json")
     state = _load_json(room / "state.json", "native state.json")
@@ -679,7 +1100,7 @@ def _native_context(
         _tree_files(root, f"native snapshot root[{index}]")
     return _NativeContext(
         run_root, portfolio_dir, portfolio, project, room, room_doc, state,
-        sprint_dir, sprint, result_path, result, binding_path, tuple(roots),
+        sprint_dir, sprint, result_path, result, binding_path,
     )
 
 
@@ -725,24 +1146,23 @@ def _verify_native_binding(
         raise BindingError("native RESULT governance differs from binding")
 
 
-def _snapshot(roots: Sequence[Path]) -> dict[str, tuple[int, int, int, int, int, str]]:
-    snapshot: dict[str, tuple[int, int, int, int, int, str]] = {}
+def _snapshot(roots: Sequence[Path]) -> dict[str, _FileFingerprint]:
+    snapshot: dict[str, _FileFingerprint] = {}
     for index, root in enumerate(roots):
-        for path in _tree_files(root, f"snapshot root[{index}]"):
-            info = path.lstat()
-            snapshot[str(path)] = (
-                info.st_dev, info.st_ino, info.st_mode, info.st_size,
-                info.st_mtime_ns, _sha256_file(path),
-            )
+        for relative, fingerprint in _scan_native_source(root).items():
+            snapshot[f"{index}:{relative}"] = fingerprint
     return snapshot
 
 
-def _validate_checkout(
+@contextlib.contextmanager
+def _governance_export(
     checkout: Path,
     governance: dict[str, Any],
     *,
     runner: GitRunner,
-) -> tuple[Path, ...]:
+) -> Iterator[Path]:
+    """Export the pinned commit without reading or importing checkout worktree files."""
+
     _checked_dir(checkout, "Frontier checkout")
     head = _git(checkout, ["rev-parse", "HEAD"], runner=runner).decode().strip()
     if head != governance["ref"]:
@@ -757,17 +1177,80 @@ def _validate_checkout(
     )
     if status_output:
         raise BindingError("Frontier validator checkout is dirty or has untracked files")
-    raw = _git(checkout, ["ls-files", "-z", "--", "frontier_run"], runner=runner)
-    files: list[Path] = []
-    for item in (value for value in raw.split(b"\0") if value):
-        relative = PurePosixPath(item.decode("utf-8"))
-        path = checkout.joinpath(*relative.parts)
-        _checked_file(path, f"Frontier validator source {relative}")
-        files.append(path)
-    required = checkout / "frontier_run" / "__main__.py"
-    if required not in files:
-        raise BindingError("Frontier validator checkout lacks tracked frontier_run/__main__.py")
-    return tuple(files)
+    object_type = _git(checkout, ["cat-file", "-t", governance["ref"]], runner=runner).decode().strip()
+    if object_type != "commit":
+        raise BindingError("bound governance ref is not a commit object")
+    _git(
+        checkout,
+        ["fsck", "--strict", "--no-dangling", "--no-reflogs", governance["ref"]],
+        runner=runner,
+    )
+    raw = _git(
+        checkout,
+        ["ls-tree", "-r", "-z", "--full-tree", governance["ref"], "--", "frontier_run"],
+        runner=runner,
+    )
+    entries: list[tuple[str, str, PurePosixPath]] = []
+    total = 0
+    seen: set[str] = set()
+    for token in (value for value in raw.split(b"\0") if value):
+        try:
+            header, raw_path = token.split(b"\t", 1)
+            mode, kind, object_id = header.decode("ascii").split(" ")
+            relative = PurePosixPath(raw_path.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise BindingError("cannot parse bound governance tree") from exc
+        if kind != "blob" or mode not in {"100644", "100755"}:
+            raise BindingError(f"governance tree contains a non-regular entry: {relative}")
+        if (
+            not relative.parts or relative.parts[0] != "frontier_run"
+            or any(part in {"", ".", ".."} for part in relative.parts)
+            or "\\" in str(relative) or "\x00" in str(relative)
+        ):
+            raise BindingError(f"governance tree contains an unsafe path: {relative}")
+        if relative.suffix.lower() in {".pyc", ".pyo"} or "__pycache__" in relative.parts:
+            raise BindingError(f"governance tree must not contain Python bytecode: {relative}")
+        if str(relative) in seen:
+            raise BindingError(f"duplicate governance tree path: {relative}")
+        seen.add(str(relative))
+        size_text = _git(checkout, ["cat-file", "-s", object_id], runner=runner).decode().strip()
+        try:
+            size = int(size_text)
+        except ValueError as exc:
+            raise BindingError(f"invalid governance blob size for {relative}") from exc
+        total += size
+        if size < 0 or size > MAX_GOVERNANCE_FILE_BYTES or total > MAX_GOVERNANCE_TOTAL_BYTES:
+            raise BindingError("bound governance tree exceeds export size limits")
+        entries.append((mode, object_id, relative))
+    if len(entries) > MAX_GOVERNANCE_FILES:
+        raise BindingError("bound governance tree exceeds the file-count limit")
+    if PurePosixPath("frontier_run/__main__.py") not in {item[2] for item in entries}:
+        raise BindingError("bound governance commit lacks frontier_run/__main__.py")
+
+    temporary = tempfile.TemporaryDirectory(prefix="frontier-governance-", dir=str(_trusted_temp_parent()))
+    export_root = Path(temporary.name)
+    os.chmod(export_root, 0o700)
+    try:
+        nofollow = getattr(os, "O_NOFOLLOW", 0)
+        for mode, object_id, relative in entries:
+            blob = _git(checkout, ["cat-file", "blob", object_id], runner=runner)
+            if len(blob) > MAX_GOVERNANCE_FILE_BYTES:
+                raise BindingError(f"governance blob exceeds size limit: {relative}")
+            destination = export_root.joinpath(*relative.parts)
+            destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            descriptor = os.open(
+                destination,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | nofollow,
+                0o700 if mode == "100755" else 0o600,
+            )
+            try:
+                _write_all(descriptor, blob)
+            finally:
+                os.close(descriptor)
+        _scan_native_source(export_root / "frontier_run")
+        yield export_root
+    finally:
+        temporary.cleanup()
 
 
 def _validator_environment() -> dict[str, str]:
@@ -866,22 +1349,26 @@ def inspect_native_binding(
     """Verify one package binding and report integrity separately from authority."""
 
     digest: str | None = None
+    native_snapshot: _PrivateNativeSnapshot | None = None
     try:
         _safe_id(package_id, "package_id")
         portable_root = portable_root.absolute()
         selector = _selector_document(portable_root / Path(SELECTOR_REL), allow_open=False)
         row = _selector_row(selector, package_id)
         run_root, checkout = _resolve_environment(environ or os.environ)
-        context = _native_context(row, run_root, require_binding=True)
-        raw_binding = context.binding_path.read_bytes()
+        native_snapshot = _copy_native_tree(run_root)
+        context = _native_context(
+            row,
+            native_snapshot.root,
+            require_binding=True,
+            source_run_root=run_root,
+            rebase_portfolio=True,
+        )
+        raw_binding = _read_regular_bytes(
+            context.binding_path, "native binding artifact", maximum=MAX_JSON_BYTES,
+        )
         digest = _sha256_bytes(raw_binding)
-        try:
-            decoded = json.loads(raw_binding.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise BindingError(f"invalid native binding JSON: {exc}") from exc
-        if not isinstance(decoded, dict):
-            raise BindingError("native binding must contain a JSON object")
-        binding = _binding_document(decoded)
+        binding = _binding_document(_loads_json(raw_binding, "native binding artifact"))
         _verify_native_binding(row, context, binding, digest)
 
         governance_ref, expected_sources, expected_publication = _source_contract(portable_root)
@@ -896,17 +1383,16 @@ def inspect_native_binding(
         if binding["portable"]["publication_path"] != expected_publication:
             raise BindingError("binding publication path differs from sources.lock.json")
         facts = _verify_portable(binding, expected_sources, portable_root, runner=git_runner)
-        validator_files = _validate_checkout(checkout, binding["governance"], runner=git_runner)
-
-        before = _snapshot((*context.roots_to_snapshot, checkout / "frontier_run"))
-        before_manifest = facts.manifest_sha256
-        _invoke_validators(
-            checkout, context.room, context.portfolio_dir,
-            runner=validator_runner, timeout=timeout,
-        )
-        after = _snapshot((*context.roots_to_snapshot, checkout / "frontier_run"))
-        if before != after:
-            raise BindingError("native or validator files changed during validation")
+        with _governance_export(checkout, binding["governance"], runner=git_runner) as export_root:
+            before = _snapshot((native_snapshot.root, export_root / "frontier_run"))
+            before_manifest = facts.manifest_sha256
+            _invoke_validators(
+                export_root, context.room, context.portfolio_dir,
+                runner=validator_runner, timeout=timeout,
+            )
+            after = _snapshot((native_snapshot.root, export_root / "frontier_run"))
+            if before != after:
+                raise BindingError("private native snapshot or governance export changed during validation")
         post_dirty = _git_status(facts.repo_root, facts.publication_path, runner=git_runner)
         if post_dirty:
             raise BindingError(f"portable publication changed during native validation: {post_dirty}")
@@ -915,11 +1401,14 @@ def inspect_native_binding(
         )
         if before_manifest != post_manifest or facts.manifest_files != post_files:
             raise BindingError("portable files changed during native validation")
-        del validator_files
         blocks = _authority_blocks(row, context, digest, authority)
+        _verify_native_source_unchanged(native_snapshot)
         return BindingReport((), tuple(blocks), digest)
     except BindingError as exc:
         return BindingReport((str(exc),), (), digest)
+    finally:
+        if native_snapshot is not None:
+            native_snapshot.cleanup()
 
 
 def _generation_binding(
@@ -968,54 +1457,71 @@ def generate_binding(
     if row["sha256"] != "OPEN":
         raise BindingError("generation requires the selector digest to be OPEN")
     run_root, _checkout = _resolve_environment(environ or os.environ)
-    context = _native_context(row, run_root, require_binding=False)
-    if context.binding_path.exists():
-        raise BindingError("refusing to overwrite an existing native binding artifact")
-    outputs = context.result.get("outputs")
-    if not isinstance(outputs, list):
-        raise BindingError("native RESULT outputs must be an array")
-    if any(isinstance(item, dict) and item.get("path") == row["binding_output"] for item in outputs):
-        raise BindingError("native RESULT already contains the binding output path")
+    native_snapshot = _copy_native_tree(run_root)
+    try:
+        context = _native_context(
+            row,
+            native_snapshot.root,
+            require_binding=False,
+            source_run_root=run_root,
+            rebase_portfolio=True,
+        )
+        if context.binding_path.exists():
+            raise BindingError("refusing to overwrite an existing native binding artifact")
+        outputs = context.result.get("outputs")
+        if not isinstance(outputs, list):
+            raise BindingError("native RESULT outputs must be an array")
+        if any(isinstance(item, dict) and item.get("path") == row["binding_output"] for item in outputs):
+            raise BindingError("native RESULT already contains the binding output path")
 
-    facts = _portable_facts(portable_root, runner=git_runner, allow_selector_dirty=True)
-    governance_ref, expected_sources, expected_publication = _source_contract(portable_root)
-    if _repo_key(facts.repository) != _repo_key(expected_sources["frontier_run"]["repository"]):
-        raise BindingError("portable Git origin differs from sources.lock.json")
-    if facts.publication_path != expected_publication:
-        raise BindingError("executing publication path differs from sources.lock.json")
-    expected_governance = {
-        "repository": expected_sources["frontier_run"]["repository"],
-        "ref": governance_ref,
-    }
-    if context.portfolio.get("governance") != expected_governance:
-        raise BindingError("native portfolio governance differs from sources.lock.json")
-    if context.room_doc.get("governance") != expected_governance:
-        raise BindingError("native room governance differs from sources.lock.json")
-    if context.sprint.get("governance_ref") != governance_ref or context.result.get("governance_ref") != governance_ref:
-        raise BindingError("native sprint/result governance differs from sources.lock.json")
+        facts = _portable_facts(portable_root, runner=git_runner, allow_selector_dirty=True)
+        governance_ref, expected_sources, expected_publication = _source_contract(portable_root)
+        if _repo_key(facts.repository) != _repo_key(expected_sources["frontier_run"]["repository"]):
+            raise BindingError("portable Git origin differs from sources.lock.json")
+        if facts.publication_path != expected_publication:
+            raise BindingError("executing publication path differs from sources.lock.json")
+        expected_governance = {
+            "repository": expected_sources["frontier_run"]["repository"],
+            "ref": governance_ref,
+        }
+        if context.portfolio.get("governance") != expected_governance:
+            raise BindingError("native portfolio governance differs from sources.lock.json")
+        if context.room_doc.get("governance") != expected_governance:
+            raise BindingError("native room governance differs from sources.lock.json")
+        if context.sprint.get("governance_ref") != governance_ref or context.result.get("governance_ref") != governance_ref:
+            raise BindingError("native sprint/result governance differs from sources.lock.json")
 
-    binding = _generation_binding(package_id, row, facts, governance_ref, expected_sources)
-    _binding_document(binding)
-    binding_raw = _json_bytes(binding)
-    digest = _sha256_bytes(binding_raw)
+        binding = _generation_binding(package_id, row, facts, governance_ref, expected_sources)
+        _binding_document(binding)
+        binding_raw = _json_bytes(binding)
+        digest = _sha256_bytes(binding_raw)
 
-    new_result = copy.deepcopy(context.result)
-    new_result["outputs"].append({
-        "kind": "portable-native-binding",
-        "path": row["binding_output"],
-        "digest": f"sha256:{digest}",
-        "media_type": "application/json",
-        "schema_version": BINDING_SCHEMA,
-    })
-    new_selector = copy.deepcopy(selector)
-    new_row = _selector_row(new_selector, package_id)
-    new_row["sha256"] = digest
-    _selector_document_from_value(new_selector, allow_open=False)
+        new_result = copy.deepcopy(context.result)
+        new_result["outputs"].append({
+            "kind": "portable-native-binding",
+            "path": row["binding_output"],
+            "digest": f"sha256:{digest}",
+            "media_type": "application/json",
+            "schema_version": BINDING_SCHEMA,
+        })
+        new_selector = copy.deepcopy(selector)
+        new_row = _selector_row(new_selector, package_id)
+        new_row["sha256"] = digest
+        _selector_document_from_value(new_selector, allow_open=False)
 
-    _atomic_json(context.binding_path, binding)
-    _atomic_json(context.result_path, new_result)
-    _atomic_json(selector_path, new_selector)
-    return digest
+        _verify_native_source_unchanged(native_snapshot)
+        original_binding = run_root / context.binding_path.relative_to(native_snapshot.root)
+        original_result = run_root / context.result_path.relative_to(native_snapshot.root)
+        if original_binding.exists():
+            raise BindingError("refusing to overwrite an existing native binding artifact")
+        _checked_dir(original_binding.parent, "native binding output directory")
+        _checked_file(original_result, "native source RESULT.json")
+        _atomic_json(original_binding, binding)
+        _atomic_json(original_result, new_result)
+        _atomic_json(selector_path, new_selector)
+        return digest
+    finally:
+        native_snapshot.cleanup()
 
 
 def _selector_document_from_value(value: dict[str, Any], *, allow_open: bool) -> dict[str, Any]:
@@ -1056,16 +1562,38 @@ def _print_report(report: BindingReport) -> int:
     return 0
 
 
+def _print_json_report(report: BindingReport) -> int:
+    payload = {
+        "schema_version": "bildingblocks-lim/native-binding-report-v1",
+        "integrity_errors": list(report.integrity_errors),
+        "authority_blocks": list(report.authority_blocks),
+        "binding_sha256": report.binding_sha256,
+        "release_ready": report.release_ready,
+    }
+    sys.stdout.write(json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n")
+    if report.integrity_errors:
+        return 1
+    if report.authority_blocks:
+        return 2
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     status_parser = sub.add_parser("status", help="verify integrity and report authority blockers")
     status_parser.add_argument("package_id")
+    status_json_parser = sub.add_parser(
+        "status-json", help="emit one strict machine-readable integrity/authority report"
+    )
+    status_json_parser.add_argument("package_id")
     generate_parser = sub.add_parser("generate", help="generate/attach a binding and update its OPEN selector")
     generate_parser.add_argument("package_id")
     args = parser.parse_args(argv)
     if args.command == "status":
         return _print_report(inspect_native_binding(args.package_id))
+    if args.command == "status-json":
+        return _print_json_report(inspect_native_binding(args.package_id))
     if args.command == "generate":
         try:
             digest = generate_binding(args.package_id)

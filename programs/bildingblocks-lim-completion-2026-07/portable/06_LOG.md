@@ -85,7 +85,7 @@ source-identity runner, frozen positive/baseline/adversarial fixtures, and a
 content-bound native-room verifier/generator. Completed the frontier bootstrap form
 and dependency-ordered lower-tier handoff contract.
 
-**Verified:** Room lint passes. Thirty-one control/source/native tests pass. The
+**Verified:** Room lint passes. Thirty-six control/source/native tests pass. The
 baseline, positive, and 22 exact-code negative controls pass. The live candidate
 reconciles Frontier-Run, LIM, and BildingBlocks, then exits `2` with
 `EVIDENCE_VALID_NOT_JUDGED` and `JUDGMENT_REQUIRED`. Every non-R-A-001 check remains
@@ -99,3 +99,15 @@ sprint remains `PARTIAL` until a different-family frontier judge is available.
 **Open / blocked:** Target reviewed pins, external judge attestation, frozen
 auditions and remaining adapters, `F-LOCK`, all lower-tier packets, and every
 human-reserved merge/release/deploy/publish/training action.
+
+**Hardening follow-up:** A final independent attack reproduced ignored Python
+bytecode replacement and a pre-snapshot authority-state swap. The verifier now
+loads its sibling from stable source bytes, copies native state no-follow before any
+JSON parse, validates/authorizes against that private snapshot, and runs Frontier
+validators only from a private export of the exact governance commit. Git execution
+uses a trusted absolute binary, fixed configuration/environment, disabled
+fsmonitor/hooks/replacements, and timeouts. Dedicated regressions prove all four
+exploit paths fail closed. A follow-up transitive-import attack is also closed by
+running the native gate in a fresh `python -I -S -B` process with a strict JSON
+report; ignored sibling bytecode cannot enter its imports. The earlier binding is
+superseded by the v2 selector.

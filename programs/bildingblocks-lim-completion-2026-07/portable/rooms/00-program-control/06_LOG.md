@@ -33,7 +33,7 @@ qualification, and different-family judge qualification.
 native integration. Added a completed frontier review form and lower-tier routing
 handoff without issuing any worker packet.
 
-**Verified:** Thirty-one self-tests pass; all frozen source controls behave exactly
+**Verified:** Thirty-six self-tests pass; all frozen source controls behave exactly
 as declared; the current live candidate remains judgment-required at exit `2`.
 
 **Decided:** Replace the missing-integration hard-lock with concrete native-binding
@@ -42,3 +42,7 @@ integrity and authority blockers. Preserve `PARTIAL`, `OPEN` reviewed pins, and
 
 **Open / blocked:** Different-family judge and authenticated authority, auditions,
 remaining runner adapters, `F-LOCK`, and all lower-tier execution.
+
+**Security hardening:** The v2 binding snapshots native state before parsing,
+exports validators from the pinned governance commit, bypasses ignored bytecode,
+and fixes Git execution. The first binding is superseded and carries no authority.

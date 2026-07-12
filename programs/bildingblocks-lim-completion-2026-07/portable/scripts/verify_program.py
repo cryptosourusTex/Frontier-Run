@@ -9,7 +9,6 @@ import copy
 import fnmatch
 import hashlib
 import hmac
-import importlib.util
 import io
 import json
 import os
@@ -128,27 +127,84 @@ class ProgramError(ValueError):
     pass
 
 
-_NATIVE_BINDING_MODULE: Any | None = None
+NATIVE_REPORT_SCHEMA = "bildingblocks-lim/native-binding-report-v1"
+NATIVE_REPORT_FIELDS = {
+    "schema_version", "integrity_errors", "authority_blocks",
+    "binding_sha256", "release_ready",
+}
 
 
-def _native_binding_module() -> Any:
-    """Load the sibling verifier without relying on caller-controlled PYTHONPATH."""
-    global _NATIVE_BINDING_MODULE
-    if _NATIVE_BINDING_MODULE is not None:
-        return _NATIVE_BINDING_MODULE
-    path = ROOT / "scripts/native_binding.py"
-    spec = importlib.util.spec_from_file_location("workroom_native_binding", path)
-    if spec is None or spec.loader is None:
-        raise ProgramError("cannot load native binding verifier")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
+def _native_binding_report(package_id: str) -> dict[str, Any]:
+    """Run the verifier in an isolated Python process and parse one strict report."""
+    environment = {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+        "HOME": "/nonexistent",
+        "LANG": "C",
+        "LC_ALL": "C",
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    for name in ("WORKROOM_NATIVE_RUN_ROOT", "WORKROOM_FRONTIER_RUN_CHECKOUT"):
+        value = os.environ.get(name)
+        if value is not None:
+            environment[name] = value
     try:
-        spec.loader.exec_module(module)
-    except Exception as exc:
-        sys.modules.pop(spec.name, None)
-        raise ProgramError(f"cannot load native binding verifier: {exc}") from exc
-    _NATIVE_BINDING_MODULE = module
-    return module
+        completed = subprocess.run(
+            [
+                sys.executable, "-I", "-S", "-B",
+                str(ROOT / "scripts/native_binding.py"), "status-json", package_id,
+            ],
+            cwd="/",
+            env=environment,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ProgramError(f"isolated native binding verifier failed to execute: {exc}") from exc
+    if len(completed.stdout) > 64 * 1024 or len(completed.stderr) > 64 * 1024:
+        raise ProgramError("isolated native binding verifier output exceeded its limit")
+
+    def reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in result:
+                raise ProgramError(f"duplicate native binding report key: {key}")
+            result[key] = value
+        return result
+
+    try:
+        report = json.loads(
+            completed.stdout.decode("utf-8"), object_pairs_hook=reject_duplicates
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        detail = completed.stderr.decode("utf-8", "replace").strip()
+        raise ProgramError(f"invalid isolated native binding report: {detail or exc}") from exc
+    if not isinstance(report, dict) or set(report) != NATIVE_REPORT_FIELDS:
+        raise ProgramError("isolated native binding report fields are not exact")
+    if report.get("schema_version") != NATIVE_REPORT_SCHEMA:
+        raise ProgramError("isolated native binding report schema is unsupported")
+    for field in ("integrity_errors", "authority_blocks"):
+        value = report.get(field)
+        if not isinstance(value, list) or any(
+            not isinstance(item, str) or not item or len(item) > 2000 for item in value
+        ):
+            raise ProgramError(f"isolated native binding report {field} is invalid")
+    digest = report.get("binding_sha256")
+    if digest is not None and (not isinstance(digest, str) or not SHA256.fullmatch(digest)):
+        raise ProgramError("isolated native binding report digest is invalid")
+    if not isinstance(report.get("release_ready"), bool):
+        raise ProgramError("isolated native binding report release_ready is invalid")
+    errors = report["integrity_errors"]
+    blocks = report["authority_blocks"]
+    expected_code = 1 if errors else (2 if blocks else 0)
+    if completed.returncode != expected_code:
+        raise ProgramError("isolated native binding report exit code contradicts its state")
+    if report["release_ready"] != (not errors and not blocks):
+        raise ProgramError("isolated native binding report release_ready contradicts its state")
+    return report
 
 
 def load_json(path: Path) -> Any:
@@ -1646,8 +1702,15 @@ def _readiness_blocks(package_id: str) -> list[str]:
 
     blocks: list[str] = []
     try:
-        native_report = _native_binding_module().inspect_native_binding("R-00")
-        blocks.extend(native_report.readiness_blocks())
+        native_report = _native_binding_report("R-00")
+        blocks.extend(
+            f"native binding integrity: {item}"
+            for item in native_report["integrity_errors"]
+        )
+        blocks.extend(
+            f"native binding authority: {item}"
+            for item in native_report["authority_blocks"]
+        )
     except Exception as exc:
         blocks.append(f"native binding verifier failed closed: {exc}")
     errors, _warnings = lint()
@@ -1737,10 +1800,22 @@ def print_ready(package_id: str) -> int:
 
 def native_binding_status(package_id: str) -> int:
     try:
-        return int(_native_binding_module().main(["status", package_id]))
+        report = _native_binding_report(package_id)
     except Exception as exc:
         print(f"ERROR native binding verifier failed closed: {exc}")
         return 1
+    for error in report["integrity_errors"]:
+        print(f"ERROR {error}")
+    for block in report["authority_blocks"]:
+        print(f"BLOCKED {block}")
+    if report["integrity_errors"]:
+        print("INVALID native binding")
+        return 1
+    if report["authority_blocks"]:
+        print("VALID integrity; NOT AUTHORIZED")
+        return 2
+    print("READY native binding")
+    return 0
 
 
 def selfcheck() -> int:
