@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/candidate-provenance.schema.json",
+  "title": "Frontier Run Candidate Provenance v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "room_id",
+    "sprint_id",
+    "candidate_commit",
+    "doer_model_id",
+    "declared_verifier_command",
+    "executed_verifier_command",
+    "verifier_outcome",
+    "evidence_ref"
+  ],
+  "properties": {
+    "schema_version": {"const": "frontier-run/candidate-provenance-v1"},
+    "room_id": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "sprint_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "candidate_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "doer_model_id": {"type": "string", "pattern": "\\S"},
+    "declared_verifier_command": {"type": "string", "pattern": "\\S"},
+    "executed_verifier_command": {"type": "string", "pattern": "\\S"},
+    "verifier_outcome": {"enum": ["passed", "failed", "unavailable"]},
+    "evidence_ref": {
+      "type": ["object", "null"],
+      "required": ["path", "digest"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^OUTPUTS/[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])"},
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {"verifier_outcome": {"enum": ["passed", "failed"]}},
+    "required": ["verifier_outcome"]
+  },
+  "then": {
+    "properties": {"evidence_ref": {"type": "object"}}
+  },
+  "additionalProperties": false
+}

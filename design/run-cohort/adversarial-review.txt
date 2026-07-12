@@ -1,0 +1,29 @@
+review: independent adversarial architecture review
+completed_at: 2026-07-12T23:35:27Z
+scope: ARCHITECTURE.md, decision-table.json, schemas, fixtures, and validate_design.py
+reviewers: decision-core audit, schema audit, close-out audit
+final_outcome: passed
+
+Round 1 found and rejected false-green behavior involving sealed CLOSED candidate
+normalization, failed close retry, missing judge-binding routes, a pseudo-decision,
+incomplete normal-cell resolution, legacy-room routing, graph negative coverage,
+unsafe evidence paths, missing evidence hashing, and informal candidate provenance.
+
+Round 2 verified those fixes and found additional issues involving an environment-
+dependent schema import, a seventh Decision field outside the governed contract,
+unpersisted close-gate state, false epic completion for PARTIAL or unverified DONE,
+and continuation eligibility despite an executed-command mismatch.
+
+Round 3 verified a pure-standard-library harness, the exact governed Decision
+shape, immutable PlanningEnvelope selection, auth-queue persistence for failed
+close, content-addressed historical close evidence, strict epic completion, and
+exact continuation command equality. It then found and rejected one last false
+completion case caused by an unrelated historical sprint and a stale executor
+type signature.
+
+Final verification:
+- node graph completion is scoped by node ID and the unrelated-history regression passes;
+- walk_cohort returns PlanningEnvelope consistently with the executor seam;
+- the design harness passes all 7 gate groups;
+- the existing Frontier-Run suite passes all 14 tests;
+- all three independent reviewers reported no remaining blocker/content ready.

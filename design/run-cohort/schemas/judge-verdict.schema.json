@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CryptosourusTex/Frontier-Run/schemas/judge-verdict.schema.json",
+  "title": "Frontier Run Judge Verdict v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "room_id",
+    "sprint_id",
+    "verdict",
+    "judged_commit",
+    "judge_model_id",
+    "evidence_ref",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "frontier-run/judge-verdict-v1"
+    },
+    "room_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "sprint_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "verdict": {
+      "enum": ["allow", "block", "revise", "escalate"]
+    },
+    "judged_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "judge_model_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "evidence_ref": {
+      "type": "object",
+      "required": ["path", "digest"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^OUTPUTS/[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rationale": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "additionalProperties": false
+}

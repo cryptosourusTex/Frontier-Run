@@ -1,0 +1,12 @@
+{
+  "schema_version": "frontier-run/judge-verdict-v1",
+  "room_id": "example-project",
+  "sprint_id": "build",
+  "verdict": "approve",
+  "judged_commit": "main",
+  "judge_model_id": "independent-judge-v1",
+  "evidence_ref": {
+    "path": "../verifier-report.json"
+  },
+  "rationale": "This intentionally violates the artifact contract."
+}

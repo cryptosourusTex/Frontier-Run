@@ -1,0 +1,11 @@
+{
+  "schema_version": "frontier-run/candidate-provenance-v1",
+  "room_id": "example-project",
+  "sprint_id": "build",
+  "candidate_commit": "main",
+  "doer_model_id": " ",
+  "declared_verifier_command": "python -m unittest",
+  "executed_verifier_command": "python -m unittest",
+  "verifier_outcome": "passed",
+  "evidence_ref": null
+}

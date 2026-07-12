@@ -1,0 +1,13 @@
+{
+  "schema_version": "frontier-run/judge-verdict-v1",
+  "room_id": "example-project",
+  "sprint_id": "build",
+  "verdict": "revise",
+  "judged_commit": "1111111111111111111111111111111111111111",
+  "judge_model_id": "independent-judge-v1",
+  "evidence_ref": {
+    "path": "OUTPUTS/verifier-report.json",
+    "digest": "sha256:ca9ec444286445a4537a9d701aacefaab8ba0f5124e4716c75601cf6148b2909"
+  },
+  "rationale": "The candidate preserves the seam but needs a bounded correction before sealing."
+}

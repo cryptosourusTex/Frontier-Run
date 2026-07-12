@@ -1,0 +1,14 @@
+{
+  "schema_version": "frontier-run/candidate-provenance-v1",
+  "room_id": "example-project",
+  "sprint_id": "build",
+  "candidate_commit": "1111111111111111111111111111111111111111",
+  "doer_model_id": "frontier-coder-v1",
+  "declared_verifier_command": "python -m unittest",
+  "executed_verifier_command": "python -m unittest",
+  "verifier_outcome": "passed",
+  "evidence_ref": {
+    "path": "OUTPUTS/verifier-report.json",
+    "digest": "sha256:ca9ec444286445a4537a9d701aacefaab8ba0f5124e4716c75601cf6148b2909"
+  }
+}

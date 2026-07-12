@@ -1,0 +1,265 @@
+{
+  "schema_version": "frontier-run/run-cohort-decision-table-v1",
+  "dimensions": {
+    "status": ["READY", "ACTIVE", "CLOSED"],
+    "candidate_present": [false, true],
+    "verdict": [null, "allow", "block", "revise", "escalate"]
+  },
+  "precedence": [
+    "reserved_action",
+    "open_auth_block",
+    "normalized_input_error",
+    "lifecycle_reachability",
+    "judge_binding",
+    "green_evidence",
+    "continuation_eligibility",
+    "epic_cursor"
+  ],
+  "rows": [
+    {"status": "READY", "candidate_present": false, "verdict": null, "rule": "READY_RULE", "reachable": true},
+    {"status": "READY", "candidate_present": false, "verdict": "allow", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "READY", "candidate_present": false, "verdict": "block", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "READY", "candidate_present": false, "verdict": "revise", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "READY", "candidate_present": false, "verdict": "escalate", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+
+    {"status": "READY", "candidate_present": true, "verdict": null, "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "READY", "candidate_present": true, "verdict": "allow", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "READY", "candidate_present": true, "verdict": "block", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "READY", "candidate_present": true, "verdict": "revise", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "READY", "candidate_present": true, "verdict": "escalate", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+
+    {"status": "ACTIVE", "candidate_present": false, "verdict": null, "rule": "BUILD_RULE", "reachable": true},
+    {"status": "ACTIVE", "candidate_present": false, "verdict": "allow", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "ACTIVE", "candidate_present": false, "verdict": "block", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "ACTIVE", "candidate_present": false, "verdict": "revise", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "ACTIVE", "candidate_present": false, "verdict": "escalate", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+
+    {"status": "ACTIVE", "candidate_present": true, "verdict": null, "rule": "JUDGE_RULE", "reachable": true},
+    {"status": "ACTIVE", "candidate_present": true, "verdict": "allow", "rule": "ALLOW_RULE", "reachable": true},
+    {"status": "ACTIVE", "candidate_present": true, "verdict": "block", "rule": "HALT_JUDGE_BLOCK", "reachable": true},
+    {"status": "ACTIVE", "candidate_present": true, "verdict": "revise", "rule": "REVISION_RULE", "reachable": true},
+    {"status": "ACTIVE", "candidate_present": true, "verdict": "escalate", "rule": "HALT_JUDGE_ESCALATE", "reachable": true},
+
+    {"status": "CLOSED", "candidate_present": false, "verdict": null, "rule": "CLOSED_RULE", "reachable": true},
+    {"status": "CLOSED", "candidate_present": false, "verdict": "allow", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": false, "verdict": "block", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": false, "verdict": "revise", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": false, "verdict": "escalate", "rule": "U_VERDICT_WITHOUT_CANDIDATE", "reachable": false},
+
+    {"status": "CLOSED", "candidate_present": true, "verdict": null, "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": true, "verdict": "allow", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": true, "verdict": "block", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": true, "verdict": "revise", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false},
+    {"status": "CLOSED", "candidate_present": true, "verdict": "escalate", "rule": "U_CANDIDATE_REQUIRES_ACTIVE", "reachable": false}
+  ],
+  "rules": {
+    "RESERVED_ACTION_RULE": [
+      {
+        "when": {"requested_action_is_reserved": true},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "reserved_action",
+        "halt_reason": "requested action is reserved to a human"
+      }
+    ],
+    "OPEN_BLOCK_RULE": [
+      {
+        "when": {"open_block": true},
+        "decision": "SKIP_ROOM",
+        "line": null,
+        "target_agent": null,
+        "reason": "open_auth_block"
+      }
+    ],
+    "INPUT_ERROR_RULE": [
+      {
+        "when": {"input_error": true},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "normalized_input_error",
+        "halt_reason": "room evidence could not be normalized without ambiguity or inference"
+      }
+    ],
+    "JUDGE_BINDING_FAILURE_RULE": [
+      {
+        "when": {"judge_binding": "invalid"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "judge_binding_invalid",
+        "halt_reason": "judge verdict does not bind the candidate, room, sprint, evidence, and distinct model"
+      },
+      {
+        "when": {"judge_binding": "ambiguous"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "judge_binding_ambiguous",
+        "halt_reason": "more than one judge verdict binds the same candidate"
+      }
+    ],
+    "READY_RULE": [
+      {
+        "when": {"epic_cursor": "eligible"},
+        "decision": "ROUTE_ARCHITECT",
+        "line": "premium",
+        "target_agent": "architect",
+        "reason": "frame_next_dependency_ready_sprint"
+      },
+      {
+        "when": {"epic_cursor": "complete"},
+        "decision": "COMPLETE_EPIC",
+        "line": null,
+        "target_agent": null,
+        "reason": "no_remaining_sprint_nodes"
+      },
+      {
+        "when": {"epic_cursor": "deadlocked"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "dependency_deadlock",
+        "halt_reason": "remaining sprint nodes have no dependency-ready node"
+      }
+    ],
+    "BUILD_RULE": [
+      {
+        "when": {},
+        "decision": "ROUTE_FRONTIER_CODER",
+        "line": "premium",
+        "target_agent": "frontier-coder",
+        "reason": "build_initial_candidate"
+      }
+    ],
+    "JUDGE_RULE": [
+      {
+        "when": {"verifier_binding": "available"},
+        "decision": "ROUTE_JUDGE",
+        "line": "premium",
+        "target_agent": "independent-judge",
+        "reason": "candidate_requires_independent_judgment"
+      },
+      {
+        "when": {"verifier_binding": "unavailable"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "verifier_unavailable",
+        "halt_reason": "candidate lacks a machine-checkable exact verifier binding"
+      }
+    ],
+    "ALLOW_RULE": [
+      {
+        "when": {"verifier_gate": "green"},
+        "decision": "SEAL_RESULT",
+        "line": null,
+        "target_agent": null,
+        "reason": "judge_allow_and_exact_verifier_green"
+      },
+      {
+        "when": {"verifier_gate": "red", "continuation_ready": true},
+        "decision": "ROUTE_CONTINUATION",
+        "line": "continuation",
+        "target_agent": "continuation-worker",
+        "reason": "allow_cannot_override_red_verifier_bounded_revision"
+      },
+      {
+        "when": {"verifier_gate": "red", "continuation_ready": false},
+        "decision": "ROUTE_FRONTIER_CODER",
+        "line": "premium",
+        "target_agent": "frontier-coder",
+        "reason": "allow_cannot_override_red_verifier_premium_revision"
+      },
+      {
+        "when": {"verifier_gate": "unavailable"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "verifier_unavailable",
+        "halt_reason": "allow verdict lacks green exact-verifier evidence"
+      }
+    ],
+    "REVISION_RULE": [
+      {
+        "when": {"continuation_ready": true},
+        "decision": "ROUTE_CONTINUATION",
+        "line": "continuation",
+        "target_agent": "continuation-worker",
+        "reason": "bounded_revision_with_frozen_seam_and_exact_verifier"
+      },
+      {
+        "when": {"continuation_ready": false},
+        "decision": "ROUTE_FRONTIER_CODER",
+        "line": "premium",
+        "target_agent": "frontier-coder",
+        "reason": "revision_requires_premium_fallback"
+      }
+    ],
+    "HALT_JUDGE_BLOCK": [
+      {
+        "when": {},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "judge_block",
+        "halt_reason": "independent judge blocked the candidate"
+      }
+    ],
+    "HALT_JUDGE_ESCALATE": [
+      {
+        "when": {},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "judge_escalate",
+        "halt_reason": "independent judge escalated the candidate to a human"
+      }
+    ],
+    "CLOSED_RULE": [
+      {
+        "when": {"epic_cursor": "eligible"},
+        "decision": "ADVANCE_EPIC",
+        "line": null,
+        "target_agent": null,
+        "reason": "advance_to_next_dependency_ready_sprint"
+      },
+      {
+        "when": {"epic_cursor": "complete"},
+        "decision": "COMPLETE_EPIC",
+        "line": null,
+        "target_agent": null,
+        "reason": "no_remaining_sprint_nodes"
+      },
+      {
+        "when": {"epic_cursor": "deadlocked"},
+        "decision": "HALT",
+        "line": null,
+        "target_agent": null,
+        "reason": "dependency_deadlock",
+        "halt_reason": "remaining sprint nodes have no dependency-ready node"
+      }
+    ],
+    "U_VERDICT_WITHOUT_CANDIDATE": [
+      {
+        "when": {},
+        "decision": "UNREACHABLE",
+        "line": null,
+        "target_agent": null,
+        "reason": "verdict_requires_candidate",
+        "halt_reason": "a judge verdict cannot exist without a current candidate"
+      }
+    ],
+    "U_CANDIDATE_REQUIRES_ACTIVE": [
+      {
+        "when": {},
+        "decision": "UNREACHABLE",
+        "line": null,
+        "target_agent": null,
+        "reason": "candidate_requires_active",
+        "halt_reason": "a current unsealed candidate can exist only while ACTIVE"
+      }
+    ]
+  }
+}

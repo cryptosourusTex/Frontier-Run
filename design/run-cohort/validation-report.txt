@@ -1,0 +1,14 @@
+gate: run-cohort architecture package
+at: 2026-07-12T23:13:14Z
+workdir: /Users/workbench/worktrees/frontier-run-cohort-arch
+command: python -B design/run-cohort/validate_design.py
+exit_code: 0
+
+PASS: portfolio schema parses and passes the strict checked Draft 2020-12 keyword subset
+PASS: judge verdict schema parses and passes the strict checked Draft 2020-12 keyword subset
+PASS: candidate provenance schema parses and passes the strict checked Draft 2020-12 keyword subset
+PASS: portfolio fixtures and every declared graph invariant pass, including deterministic ties and legacy no-extension
+PASS: candidate and judge artifacts pass structural, binding, independence, safe-path, digest, and uniqueness checks
+PASS: decision table covers 30 cells, exact Decision shape, all refinements, fail-closed recovery, and dominance
+PASS: an actual no-extension v1 room validates and routes READY/ACTIVE from authoritative state.json
+PASS: 7 architecture gate groups completed
