@@ -38,16 +38,18 @@ here because native room contracts contain host-bound absolute paths.
 
 The protected runner and native integration are bound as follows:
 
-- portable content commit: `155f7d7cef04b02154cdeeed36628625bbe95223`;
+- portable content commit: `ed1b4cbf80bc7d346cf0464479613359b3efbf26`;
 - native binding SHA-256:
-  `176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7`;
-- run: `bildingblocks-lim-frontier-prerequisites-2026-07`;
-- room/sprint: `bildingblocks-lim-frontier-prerequisites` /
-  `2026-07-r00-frontier-prerequisites`; and
+  `f6f17c5735d955a833eff672e6c23f078ad37348158d1f27eb6821d40aba236d`;
+- run: `bildingblocks-lim-frontier-prerequisites-2026-07-v2`;
+- room/sprint: `bildingblocks-lim-frontier-prerequisites-hardened` /
+  `2026-07-r00-frontier-prerequisites-hardened`; and
 - result: integrity valid, `PARTIAL`, not authorized.
 
 The host-local binding artifact and room paths remain outside Git. The committed
-selector contains only portable identities and the binding digest.
+selector contains only portable identities and the binding digest. This hardened
+v2 binding supersedes the initial binding after ignored-bytecode and native-state
+TOCTOU attacks were reproduced and fixed.
 
 ## First slice outcome
 

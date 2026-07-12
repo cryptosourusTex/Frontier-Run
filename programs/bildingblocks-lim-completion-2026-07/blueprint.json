@@ -1,7 +1,7 @@
 {
   "format": "frontier-run/non-authoritative-program-blueprint-v1",
   "program_id": "bildingblocks-lim-completion-2026-07",
-  "status": "r00_frontier_prerequisites_content_bound_judgment_required",
+  "status": "r00_frontier_prerequisites_hardened_content_bound_judgment_required",
   "authoritative_room_state_published": false,
   "governance": {
     "repository": "https://github.com/cryptosourusTex/Frontier-Run",
@@ -88,19 +88,20 @@
   "frontier_prerequisite_binding": {
     "package_id": "R-00",
     "selector": "portable/control/NATIVE_RUNTIME_LOCK.json",
-    "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07",
-    "room_id": "bildingblocks-lim-frontier-prerequisites",
-    "sprint_id": "2026-07-r00-frontier-prerequisites",
+    "run_id": "bildingblocks-lim-frontier-prerequisites-2026-07-v2",
+    "room_id": "bildingblocks-lim-frontier-prerequisites-hardened",
+    "sprint_id": "2026-07-r00-frontier-prerequisites-hardened",
     "governance_commit": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68",
-    "portable_content_commit": "155f7d7cef04b02154cdeeed36628625bbe95223",
-    "portable_manifest_sha256": "39056ca0e16217ab5dc87cd16c4342d9b9d1cb06d233bf0fc6ac5106ff796e96",
-    "binding_sha256": "176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7",
+    "portable_content_commit": "ed1b4cbf80bc7d346cf0464479613359b3efbf26",
+    "portable_manifest_sha256": "3fdd893a9daffeae305e4f82122d9a9aa95169b43b91e4bd885f5cd60c6c182c",
+    "binding_sha256": "f6f17c5735d955a833eff672e6c23f078ad37348158d1f27eb6821d40aba236d",
+    "supersedes_binding_sha256": "176b3510d7e1a25391eee07dcfaf23e6a23ad520dade3507ff2fc2ddbaefadc7",
     "native_result": "PARTIAL",
-    "integrity": "VALID",
+    "integrity": "VALID_HARDENED_PRIVATE_SNAPSHOT",
     "authority": "EXTERNAL_DIFFERENT_FAMILY_JUDGE_REQUIRED"
   },
   "execution": {
-    "current_slice": "R-00-frontier-prerequisites",
+    "current_slice": "R-00-frontier-prerequisites-v2",
     "current_slice_result": "PARTIAL",
     "active_owner": "frontier-architect",
     "active_checker": "frontier-judge",
