@@ -1,0 +1,11 @@
+gate: final existing Frontier-Run contract tests
+at: 2026-07-12T23:54:26Z
+workdir: /Users/workbench/worktrees/frontier-run-cohort-arch
+command: python -B -m unittest tests.test_contracts
+exit_code: 0
+
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.039s
+
+OK

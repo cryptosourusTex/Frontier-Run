@@ -1,0 +1,20 @@
+review: final independent adversarial architecture review
+completed_at: 2026-07-12T23:54:26Z
+scope: committed architecture sources and all verifier refinements
+reviewers: decision-core audit, schema audit, close-out audit
+final_outcome: content ready; no blockers
+
+The final review confirmed:
+- sealed CLOSED evidence normalizes to the reachable no-current-candidate cell;
+- normalized input errors and invalid or ambiguous judge bindings halt;
+- every one of the 30 lifecycle cells and every refinement resolves to the exact governed Decision shape;
+- failed close persists through an idempotent auth-queue block and cannot retry unchanged;
+- historical dependency completion requires DONE plus digest-valid close evidence;
+- unrelated historical results cannot complete the current graph;
+- continuation requires identical declared and executed exact verifier commands plus matching sprint/result contracts;
+- the selected dependency node travels in the immutable PlanningEnvelope without executor recomputation;
+- the harness is pure standard library and all production runtime files remain unchanged.
+
+After the last two fixes, the design harness passed all 7 gate groups and the
+existing Frontier-Run suite passed all 14 tests. All reviewers returned no blocker
+or content ready on the actual isolated worktree.
