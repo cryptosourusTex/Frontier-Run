@@ -14,3 +14,6 @@ frontier-run = "frontier_run.cli:main"
 
 [tool.setuptools]
 packages = ["frontier_run"]
+
+[tool.setuptools.package-data]
+frontier_run = ["data/*.json"]

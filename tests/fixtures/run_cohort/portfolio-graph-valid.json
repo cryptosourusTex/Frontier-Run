@@ -1,0 +1,24 @@
+{
+  "schema_version": "frontier-run/portfolio-run-v1",
+  "run_id": "cohort-window",
+  "governance": {
+    "repository": "https://github.com/CryptosourusTex/Frontier-Run",
+    "ref": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68"
+  },
+  "status": "active",
+  "projects": [
+    {
+      "room_id": "example-project",
+      "room_path": "/projects/example/room",
+      "sprint_id": "build",
+      "priority": 1,
+      "status": "active",
+      "sprints": [
+        {"sprint_id": "architecture", "depends_on": []},
+        {"sprint_id": "build", "depends_on": ["architecture"]},
+        {"sprint_id": "integration", "depends_on": ["build"]}
+      ]
+    }
+  ],
+  "block_refs": []
+}

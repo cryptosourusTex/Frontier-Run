@@ -1,0 +1,19 @@
+{
+  "schema_version": "frontier-run/portfolio-run-v1",
+  "run_id": "legacy-window",
+  "governance": {
+    "repository": "https://github.com/CryptosourusTex/Frontier-Run",
+    "ref": "7edb89a0acec9ba3659cb0513fd2b547d8f66d68"
+  },
+  "status": "active",
+  "projects": [
+    {
+      "room_id": "example-project",
+      "room_path": "/projects/example/room",
+      "sprint_id": "single-sprint",
+      "priority": 1,
+      "status": "active"
+    }
+  ],
+  "block_refs": []
+}

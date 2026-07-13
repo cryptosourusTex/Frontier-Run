@@ -4,6 +4,27 @@
   "title": "Frontier Run Portfolio v1",
   "type": "object",
   "required": ["schema_version", "run_id", "governance", "status", "projects", "block_refs"],
+  "$defs": {
+    "sprintDependencyNode": {
+      "type": "object",
+      "required": ["sprint_id", "depends_on"],
+      "properties": {
+        "sprint_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
   "properties": {
     "schema_version": {"const": "frontier-run/portfolio-run-v1"},
     "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
@@ -17,7 +38,25 @@
       "additionalProperties": false
     },
     "status": {"enum": ["planned", "active", "closed"]},
-    "projects": {"type": "array"},
+    "projects": {
+      "type": "array",
+      "items": {
+        "if": {
+          "type": "object",
+          "required": ["sprints"]
+        },
+        "then": {
+          "type": "object",
+          "properties": {
+            "sprints": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/sprintDependencyNode"}
+            }
+          }
+        }
+      }
+    },
     "block_refs": {"type": "array"}
   },
   "additionalProperties": false

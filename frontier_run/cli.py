@@ -4,6 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .cohort_executor import ExecutorError, run_cohort
 from .contracts import (
     ContractError,
     attach_output,
@@ -12,6 +13,7 @@ from .contracts import (
     init_sprint,
     validate_room,
 )
+from .judge import JudgeAdapterError, resolve_judge_adapter
 from .portfolio import add_room, init_portfolio_run, validate_portfolio_run
 
 
@@ -65,6 +67,11 @@ def _parser() -> argparse.ArgumentParser:
 
     validate_run = subparsers.add_parser("validate-run", help="validate a multi-project portfolio run")
     validate_run.add_argument("run_dir", type=Path)
+
+    cohort = subparsers.add_parser("run-cohort", help="run the autonomous cohort orchestration loop")
+    cohort.add_argument("run_dir", type=Path)
+    cohort.add_argument("--once", action="store_true", help="evaluate at most one decision per eligible room")
+    cohort.add_argument("--judge-adapter", dest="judge_adapter")
     return parser
 
 
@@ -125,6 +132,16 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print("VALID")
             return 0
+        if args.command == "run-cohort":
+            judge_adapter = resolve_judge_adapter(args.judge_adapter)
+            errors, records = run_cohort(args.run_dir, once=args.once, judge_adapter=judge_adapter)
+            if errors:
+                for error in errors:
+                    print(f"ERROR: {error}", file=sys.stderr)
+                return 1
+            for record in records:
+                print(f"{record.room_id}: {record.decision} ({record.reason})")
+            return 0
         errors = validate_room(args.room, close=args.close)
         if errors:
             for error in errors:
@@ -132,6 +149,6 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("VALID")
         return 0
-    except ContractError as exc:
+    except (ContractError, JudgeAdapterError, ExecutorError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

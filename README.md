@@ -76,6 +76,29 @@ python -m frontier_run validate /path/to/project/room --close
 The validator uses only the Python standard library. See `ROOM_CONTRACT.md` for
 the project contract and `PORTFOLIO_RUN.md` for multi-project traversal.
 
+## Autonomous cohort orchestration
+
+A portfolio run can be driven by a deterministic state-to-decision loop
+instead of a human walking it manually. A pure `decide_room` function reads a
+normalized snapshot of one room and returns exactly one governed Decision;
+the thin executor performs (or idempotently records) that decision. Reserved
+actions (`merge`, `deploy`, `enable`, `publish`, `accept-policy`) always
+dominate, and sealing a result is never accepting it — those decisions stay
+human-only.
+
+```bash
+python -m frontier_run run-cohort /path/to/frontier-runs/2026-08 \
+  --once --judge-adapter deterministic-fake-allow
+```
+
+`--once` evaluates at most one decision per eligible room and is the
+deterministic integration-test surface; omit it to loop until every room is
+blocked or its epic is complete. `--judge-adapter` selects a judge; only
+deterministic test fakes (`deterministic-fake-allow|block|revise|escalate`)
+are wired in this repository today — selecting or implementing a real judge
+model is a separate, explicitly reserved decision. See
+`design/run-cohort/ARCHITECTURE.md` for the full design.
+
 ## Scope
 
 Frontier Run can manage any project regime. It does not define the project's

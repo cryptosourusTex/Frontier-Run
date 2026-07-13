@@ -22,6 +22,15 @@ SPRINT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 PLACEHOLDER = re.compile(r"<[^>]+>|\b(?:TODO|TBD)\b", re.IGNORECASE)
 VINEYARD_SCHEMA = "vineyard/improvement-run-v1"
 VINEYARD_MEDIA_TYPE = "application/vnd.vineyard.improvement-run+json"
+CANDIDATE_PROVENANCE_SCHEMA = "frontier-run/candidate-provenance-v1"
+CANDIDATE_PROVENANCE_MEDIA_TYPE = "application/vnd.frontier-run.candidate-provenance+json"
+JUDGE_VERDICT_SCHEMA = "frontier-run/judge-verdict-v1"
+JUDGE_VERDICT_MEDIA_TYPE = "application/vnd.frontier-run.judge-verdict+json"
+ROOM_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+NONBLANK = re.compile(r"\S")
+EVIDENCE_PATH = re.compile(r"^OUTPUTS/[A-Za-z0-9][A-Za-z0-9._-]*$")
+VERDICTS = {"allow", "block", "revise", "escalate"}
+VERIFIER_OUTCOMES = {"passed", "failed", "unavailable"}
 
 PERSISTENT_FILES = ("room.json", "state.json", "auth-queue.json", "log.jsonl")
 SPRINT_FILES = (
@@ -316,6 +325,101 @@ def _validate_vineyard_run(
     return errors
 
 
+def _validate_evidence_ref(sprint_dir: Path, reference: Any) -> list[str]:
+    """Structural, path-safety, and digest checks for one evidence_ref object
+    embedded inside a candidate-provenance or judge-verdict document. The
+    referenced file must already be a regular, non-symlink file that stays
+    under this sprint's OUTPUTS directory and whose SHA-256 matches."""
+    if not isinstance(reference, dict) or set(reference) != {"path", "digest"}:
+        return ["evidence_ref must be an object with exactly path and digest"]
+    raw_path = reference.get("path")
+    digest = reference.get("digest")
+    if not isinstance(raw_path, str) or not EVIDENCE_PATH.fullmatch(raw_path):
+        return ["evidence_ref.path must be a normalized OUTPUTS basename"]
+    if not isinstance(digest, str) or not DIGEST.fullmatch(digest):
+        return ["evidence_ref.digest must be sha256 followed by 64 lowercase hex characters"]
+    requested = sprint_dir / raw_path
+    if requested.is_symlink() or not requested.is_file():
+        return ["evidence_ref path is missing, a symlink, or not a regular file"]
+    root = sprint_dir.resolve()
+    resolved = requested.resolve()
+    try:
+        resolved.relative_to(root)
+    except ValueError:
+        return ["evidence_ref path escapes the sprint directory"]
+    if _sha256(resolved) != digest:
+        return ["evidence_ref digest does not match the referenced file"]
+    return []
+
+
+def _validate_candidate_provenance(
+    room_data: dict[str, Any], sprint: dict[str, Any], sprint_dir: Path, document: dict[str, Any]
+) -> list[str]:
+    errors: list[str] = []
+    if document.get("schema_version") != CANDIDATE_PROVENANCE_SCHEMA:
+        errors.append(f"candidate-provenance output must use {CANDIDATE_PROVENANCE_SCHEMA}")
+    if document.get("room_id") != room_data.get("room_id"):
+        errors.append("candidate-provenance room_id does not match the Frontier room")
+    if document.get("sprint_id") != sprint.get("sprint_id"):
+        errors.append("candidate-provenance sprint_id does not match the active sprint")
+    commit = document.get("candidate_commit")
+    if not isinstance(commit, str) or not FULL_SHA.fullmatch(commit):
+        errors.append("candidate-provenance candidate_commit must be a full 40-character commit SHA")
+    doer = document.get("doer_model_id")
+    if not isinstance(doer, str) or not NONBLANK.search(doer):
+        errors.append("candidate-provenance doer_model_id must be non-blank")
+    declared = document.get("declared_verifier_command")
+    executed = document.get("executed_verifier_command")
+    if not isinstance(declared, str) or not NONBLANK.search(declared):
+        errors.append("candidate-provenance declared_verifier_command must be non-blank")
+    if not isinstance(executed, str) or not NONBLANK.search(executed):
+        errors.append("candidate-provenance executed_verifier_command must be non-blank")
+    outcome = document.get("verifier_outcome")
+    if outcome not in VERIFIER_OUTCOMES:
+        errors.append("candidate-provenance verifier_outcome must be passed, failed, or unavailable")
+    if outcome in {"passed", "failed"}:
+        errors.extend(f"candidate-provenance {error}" for error in _validate_evidence_ref(sprint_dir, document.get("evidence_ref")))
+    elif document.get("evidence_ref") is not None:
+        errors.extend(f"candidate-provenance {error}" for error in _validate_evidence_ref(sprint_dir, document.get("evidence_ref")))
+    return errors
+
+
+def _validate_judge_verdict(
+    room_data: dict[str, Any],
+    sprint: dict[str, Any],
+    sprint_dir: Path,
+    document: dict[str, Any],
+    *,
+    doer_model_id: str | None,
+    candidate_commit: str | None,
+) -> list[str]:
+    errors: list[str] = []
+    if document.get("schema_version") != JUDGE_VERDICT_SCHEMA:
+        errors.append(f"judge_verdict output must use {JUDGE_VERDICT_SCHEMA}")
+    if document.get("room_id") != room_data.get("room_id"):
+        errors.append("judge_verdict room_id does not match the Frontier room")
+    if document.get("sprint_id") != sprint.get("sprint_id"):
+        errors.append("judge_verdict sprint_id does not match the active sprint")
+    verdict = document.get("verdict")
+    if verdict not in VERDICTS:
+        errors.append("judge_verdict verdict must be allow, block, revise, or escalate")
+    judged_commit = document.get("judged_commit")
+    if not isinstance(judged_commit, str) or not FULL_SHA.fullmatch(judged_commit):
+        errors.append("judge_verdict judged_commit must be a full 40-character commit SHA")
+    elif candidate_commit is not None and judged_commit != candidate_commit:
+        errors.append("judge_verdict judged_commit does not bind the retained candidate")
+    judge_model_id = document.get("judge_model_id")
+    if not isinstance(judge_model_id, str) or not NONBLANK.search(judge_model_id):
+        errors.append("judge_verdict judge_model_id must be non-blank")
+    elif doer_model_id is not None and judge_model_id == doer_model_id:
+        errors.append("judge_verdict judge_model_id must differ from the candidate doer model (judge independence)")
+    rationale = document.get("rationale")
+    if not isinstance(rationale, str) or not NONBLANK.search(rationale):
+        errors.append("judge_verdict rationale must be non-blank")
+    errors.extend(f"judge_verdict {error}" for error in _validate_evidence_ref(sprint_dir, document.get("evidence_ref")))
+    return errors
+
+
 def attach_output(
     room: Path,
     artifact: Path,
@@ -386,6 +490,65 @@ def attach_output(
             raise ContractError(f"vineyard-run media_type must be {VINEYARD_MEDIA_TYPE}")
         schema_version = VINEYARD_SCHEMA
         media_type = VINEYARD_MEDIA_TYPE
+    elif kind == "candidate-provenance":
+        document = _read_json(artifact)
+        candidate_commit_new = document.get("candidate_commit")
+        for existing in outputs:
+            if not isinstance(existing, dict) or existing.get("kind") != "candidate-provenance":
+                continue
+            existing_path = sprint_dir / existing["path"] if isinstance(existing.get("path"), str) else None
+            if existing_path is None or not existing_path.is_file():
+                continue
+            existing_doc = _read_json(existing_path)
+            if existing_doc.get("candidate_commit") == candidate_commit_new:
+                raise ContractError(f"a candidate-provenance output already binds commit {candidate_commit_new}")
+        candidate_errors = _validate_candidate_provenance(room_data, sprint, sprint_dir, document)
+        if candidate_errors:
+            raise ContractError("invalid candidate provenance: " + "; ".join(candidate_errors))
+        if schema_version not in {None, CANDIDATE_PROVENANCE_SCHEMA}:
+            raise ContractError(f"candidate-provenance schema_version must be {CANDIDATE_PROVENANCE_SCHEMA}")
+        if media_type not in {None, CANDIDATE_PROVENANCE_MEDIA_TYPE}:
+            raise ContractError(f"candidate-provenance media_type must be {CANDIDATE_PROVENANCE_MEDIA_TYPE}")
+        schema_version = CANDIDATE_PROVENANCE_SCHEMA
+        media_type = CANDIDATE_PROVENANCE_MEDIA_TYPE
+    elif kind == "judge_verdict":
+        document = _read_json(artifact)
+        judged_commit = document.get("judged_commit")
+        doer_model_id: str | None = None
+        candidate_commit: str | None = None
+        for existing in outputs:
+            if not isinstance(existing, dict) or existing.get("kind") != "candidate-provenance":
+                continue
+            candidate_path = sprint_dir / existing["path"] if isinstance(existing.get("path"), str) else None
+            if candidate_path is None or not candidate_path.is_file():
+                continue
+            candidate_doc = _read_json(candidate_path)
+            if candidate_doc.get("candidate_commit") == judged_commit:
+                doer_model_id = candidate_doc.get("doer_model_id")
+                candidate_commit = candidate_doc.get("candidate_commit")
+                break
+        if candidate_commit is None:
+            raise ContractError("cannot attach a judge_verdict without a matching retained candidate-provenance output")
+        for existing in outputs:
+            if not isinstance(existing, dict) or existing.get("kind") != "judge_verdict":
+                continue
+            verdict_path = sprint_dir / existing["path"] if isinstance(existing.get("path"), str) else None
+            if verdict_path is None or not verdict_path.is_file():
+                continue
+            existing_doc = _read_json(verdict_path)
+            if existing_doc.get("judged_commit") == judged_commit:
+                raise ContractError(f"a judge_verdict already binds candidate {judged_commit}")
+        verdict_errors = _validate_judge_verdict(
+            room_data, sprint, sprint_dir, document, doer_model_id=doer_model_id, candidate_commit=candidate_commit
+        )
+        if verdict_errors:
+            raise ContractError("invalid judge verdict: " + "; ".join(verdict_errors))
+        if schema_version not in {None, JUDGE_VERDICT_SCHEMA}:
+            raise ContractError(f"judge_verdict schema_version must be {JUDGE_VERDICT_SCHEMA}")
+        if media_type not in {None, JUDGE_VERDICT_MEDIA_TYPE}:
+            raise ContractError(f"judge_verdict media_type must be {JUDGE_VERDICT_MEDIA_TYPE}")
+        schema_version = JUDGE_VERDICT_SCHEMA
+        media_type = JUDGE_VERDICT_MEDIA_TYPE
     else:
         media_type = media_type or (
             "application/json" if artifact.suffix.lower() == ".json" else "application/octet-stream"
@@ -410,6 +573,16 @@ def attach_output(
         copied_errors = _validate_vineyard_run(room_data, sprint, _read_json(destination))
         if copied_errors:
             raise ContractError("copied Vineyard handoff is invalid: " + "; ".join(copied_errors))
+    elif kind == "candidate-provenance":
+        copied_errors = _validate_candidate_provenance(room_data, sprint, sprint_dir, _read_json(destination))
+        if copied_errors:
+            raise ContractError("copied candidate provenance is invalid: " + "; ".join(copied_errors))
+    elif kind == "judge_verdict":
+        copied_errors = _validate_judge_verdict(
+            room_data, sprint, sprint_dir, _read_json(destination), doer_model_id=doer_model_id, candidate_commit=candidate_commit
+        )
+        if copied_errors:
+            raise ContractError("copied judge verdict is invalid: " + "; ".join(copied_errors))
 
     output = {
         "kind": kind,
@@ -518,6 +691,83 @@ def _validate_outputs(
                 errors.extend(f"{label}: {error}" for error in _validate_vineyard_run(room_data, sprint, document))
             except ContractError as exc:
                 errors.append(f"{label}: {exc}")
+        elif kind == "candidate-provenance":
+            if output.get("media_type") != CANDIDATE_PROVENANCE_MEDIA_TYPE:
+                errors.append(f"{label} has the wrong candidate-provenance media type")
+            if schema_version != CANDIDATE_PROVENANCE_SCHEMA:
+                errors.append(f"{label} has the wrong candidate-provenance schema version")
+            try:
+                document = _read_json(artifact_path)
+                errors.extend(
+                    f"{label}: {error}"
+                    for error in _validate_candidate_provenance(room_data, sprint, sprint_dir, document)
+                )
+            except ContractError as exc:
+                errors.append(f"{label}: {exc}")
+        elif kind == "judge_verdict":
+            if output.get("media_type") != JUDGE_VERDICT_MEDIA_TYPE:
+                errors.append(f"{label} has the wrong judge_verdict media type")
+            if schema_version != JUDGE_VERDICT_SCHEMA:
+                errors.append(f"{label} has the wrong judge_verdict schema version")
+            try:
+                document = _read_json(artifact_path)
+                doer_model_id = None
+                candidate_commit = None
+                for existing in outputs:
+                    if not isinstance(existing, dict) or existing.get("kind") != "candidate-provenance":
+                        continue
+                    existing_path = existing.get("path")
+                    if not isinstance(existing_path, str):
+                        continue
+                    candidate_path = sprint_dir / existing_path
+                    if not candidate_path.is_file():
+                        continue
+                    candidate_doc = _read_json(candidate_path)
+                    if candidate_doc.get("candidate_commit") == document.get("judged_commit"):
+                        doer_model_id = candidate_doc.get("doer_model_id")
+                        candidate_commit = candidate_doc.get("candidate_commit")
+                        break
+                errors.extend(
+                    f"{label}: {error}"
+                    for error in _validate_judge_verdict(
+                        room_data, sprint, sprint_dir, document, doer_model_id=doer_model_id, candidate_commit=candidate_commit
+                    )
+                )
+            except ContractError as exc:
+                errors.append(f"{label}: {exc}")
+
+    judged_commits: dict[str, int] = {}
+    candidate_commits: dict[str, int] = {}
+    for index, output in enumerate(outputs):
+        if not isinstance(output, dict):
+            continue
+        path = output.get("path")
+        if not isinstance(path, str):
+            continue
+        artifact_path = sprint_dir.joinpath(*PurePosixPath(path).parts)
+        if not artifact_path.is_file():
+            continue
+        if output.get("kind") == "judge_verdict":
+            try:
+                commit = _read_json(artifact_path).get("judged_commit")
+            except ContractError:
+                commit = None
+            if isinstance(commit, str):
+                judged_commits[commit] = judged_commits.get(commit, 0) + 1
+        elif output.get("kind") == "candidate-provenance":
+            try:
+                commit = _read_json(artifact_path).get("candidate_commit")
+            except ContractError:
+                commit = None
+            if isinstance(commit, str):
+                candidate_commits[commit] = candidate_commits.get(commit, 0) + 1
+    for commit, count in judged_commits.items():
+        if count > 1:
+            errors.append(f"more than one judge_verdict output binds candidate {commit}")
+    for commit, count in candidate_commits.items():
+        if count > 1:
+            errors.append(f"more than one candidate-provenance output binds commit {commit}")
+
     return errors
 
 

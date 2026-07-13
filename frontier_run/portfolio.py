@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .cohort import validate_sprint_graph
 from .contracts import ContractError, FULL_SHA, _read_json, _write_json, validate_room
 
 
@@ -140,8 +141,20 @@ def validate_portfolio_run(run_dir: Path) -> list[str]:
             errors.append(f"project[{index}] room_id does not match its room")
         if room_data.get("governance", {}).get("ref") != governance_ref:
             errors.append(f"room {room_id} governance ref differs from portfolio run")
-        if state.get("active_sprint") != project.get("sprint_id"):
+
+        graph_enabled = isinstance(project.get("sprints"), list)
+        # READY transition compatibility (ARCHITECTURE.md section 3): a
+        # graph-enabled project may have state.active_sprint == null while
+        # READY and project.sprint_id already names the next dependency-ready
+        # planned node. ACTIVE/CLOSED and every legacy (non-graph) project
+        # keep the original strict equality unconditionally.
+        ready_graph_tick = graph_enabled and state.get("status") == "READY" and state.get("active_sprint") is None
+        if not ready_graph_tick and state.get("active_sprint") != project.get("sprint_id"):
             errors.append(f"room {room_id} active sprint differs from portfolio run")
+
+        if graph_enabled:
+            errors.extend(f"project[{index}]: {error}" for error in validate_sprint_graph(project))
+
         rooms[str(room_id)] = (room_path, _read_json(room_path / "auth-queue.json"))
 
     block_refs = document.get("block_refs")

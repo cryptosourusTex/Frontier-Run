@@ -28,3 +28,37 @@ python -m frontier_run validate-run <run-dir>
 The validator rejects mutable governance refs, duplicate priorities, duplicate
 rooms, missing active sprints, governance mismatches, invalid rooms, and block
 references that do not resolve to an open room item.
+
+## Optional intra-project sprint dependencies
+
+A project entry may opt in to a room-scoped sprint dependency graph:
+
+```json
+{
+  "room_id": "example-project",
+  "room_path": "/projects/example/room",
+  "sprint_id": "build",
+  "priority": 1,
+  "status": "active",
+  "sprints": [
+    {"sprint_id": "architecture", "depends_on": []},
+    {"sprint_id": "build", "depends_on": ["architecture"]}
+  ]
+}
+```
+
+`sprints` is additive and optional; a project without it validates and routes
+exactly as before. When present, the validator additionally requires: unique
+sprint IDs; unique, non-self dependency edges that resolve only within the
+same project's graph; an acyclic, non-empty graph; and that `sprint_id`
+always names a current graph member. A dependency is satisfied only by a
+sealed `RESULT.json` (`status: DONE`, every `verification[]` entry `passed`,
+and a passing, digest-valid `frontier-run close validation` record) —
+`PARTIAL`, missing, red, or tampered evidence never satisfies an edge. While
+`state.status` is `READY` for a graph-enabled project, `state.active_sprint`
+may be `null` and `sprint_id` names the next dependency-ready planned node;
+while `ACTIVE` or `CLOSED`, the two must still match, exactly as for a
+legacy (non-graph) project.
+
+`frontier-run run-cohort` walks this graph automatically; see the README's
+"Autonomous cohort orchestration" section.
